@@ -127,7 +127,7 @@ sudo dd if=/dev/drm_dp_aux0 bs=1 skip=$((0x500)) count=16 status=none | xxd   # 
 
 ## Persistence
 
-Keep-list rules are in [../../README.md#steamos-persistence](../../README.md#steamos-persistence). Subsystem-specific facts:
+Keep-list rules are in [../../docs/steamos-persistence.md](../../docs/steamos-persistence.md). Subsystem-specific facts:
 
 - `/usr/local` is on the rootfs subvolume and is wiped by every A/B update, so the shim is reinstalled by `steam-machine-display.service` at each boot. The unit unlocks the rootfs only when it has work to do and restores `steamos-readonly` to the state it found.
 - `/etc/modprobe.d` is not on the default keep list, hence the `atomic-update.conf.d` entry. Only the one file is listed, not the directory.

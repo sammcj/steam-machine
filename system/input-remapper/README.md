@@ -99,7 +99,7 @@ The desktop entry, the icon and the autoload autostart hook go to `~/.local/shar
 
 ## Persistence
 
-`/opt` is a SteamOS offload mount on the home partition (`findmnt /opt` gives a source ending `[/.steamos/offload/opt]`; the device node itself moves between A/B slots, so `install.sh` matches on the subpath and never on the device). `/etc/udev/rules.d` and `/etc/dbus-1/system.d` are not on the default keep list, hence [`atomic-update.conf.d/`](atomic-update.conf.d/steam-machine-input-remapper.conf) naming the three specific files, never the directories. See [SteamOS persistence](../../README.md#steamos-persistence).
+`/opt` is a SteamOS offload mount on the home partition (`findmnt /opt` gives a source ending `[/.steamos/offload/opt]`; the device node itself moves between A/B slots, so `install.sh` matches on the subpath and never on the device). `/etc/udev/rules.d` and `/etc/dbus-1/system.d` are not on the default keep list, hence [`atomic-update.conf.d/`](atomic-update.conf.d/steam-machine-input-remapper.conf) naming the three specific files, never the directories. See [SteamOS persistence](../../docs/steamos-persistence.md).
 
 ## Traps
 

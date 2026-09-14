@@ -15,7 +15,7 @@ The Gigabyte B850M FORCE WIFI6E V2 carries a MediaTek MT7902 (Filogic 310, Wi-Fi
 | Function | Device | Status |
 | --- | --- | --- |
 | Bluetooth | USB `0e8d:7902` (`lsusb`: `MediaTek Inc. Wireless_Device`) | fixed here |
-| Wi-Fi | PCIe `14c3:7902` (`lspci -nn`: `08:00.0 Network controller`) | unsupported, `mt7921e` blacklisted |
+| Wi-Fi | PCIe `14c3:7902` (`lspci -nn`: `08:00.0 Network controller`) | working as of 2026-09-14 (how is not yet recorded; the notes below predate it) |
 
 Mainline support for MT7902 Bluetooth landed in kernel 7.1; mainline 7.2 binds the Wi-Fi function. SteamOS 3.8's stock kernel is 6.18.42 and has neither. Because Bluetooth is a USB endpoint rather than part of the PCIe function, the two fail independently.
 
@@ -83,7 +83,7 @@ On the machine:
 
 ## Persistence
 
-Keep-list mechanics are in the top-level README under [SteamOS persistence](../../README.md#steamos-persistence). Subsystem-specific facts:
+Keep-list mechanics are in the top-level README under [SteamOS persistence](../../docs/steamos-persistence.md). Subsystem-specific facts:
 
 - SteamOS replaces the entire `/usr` tree on every A/B update. DKMS-style modules land in `/usr/lib/modules/$KVER/updates/` and are wiped along with the firmware, so nothing authoritative lives there. Source and firmware live in this repo on `/home` (its own partition). The built module is cached at `~/.cache/mt7902-bt/modules/<kernel-version>/`, keyed by kernel version and by a hash of the source, so editing `upstream/` invalidates a stale build.
 - `mt7902-bt.service` runs `install.sh --boot` at each boot:
@@ -104,7 +104,7 @@ Keep-list mechanics are in the top-level README under [SteamOS persistence](../.
 
 ## Wi-Fi
 
-Unsupported and not attempted: 2.5 GbE is wired. No Valve kernel binds it: 6.18.42's `mt7921e` advertises `7920`/`7922`/`7961` and no `7902`, so the device sits unpowered with its BARs `[disabled]`. Mainline 7.2 does bind it (`c26319afb5fb`), which is worse. MediaTek have never published MT7902 Wi-Fi firmware, so probe fails, the device stays bound anyway, and `mt7921_pci_remove()` (also the `.shutdown` hook) hangs every power-off in `napi_disable_locked`. `mt7921e` is blacklisted here; see [hardware/kernel/](../kernel/README.md). The [`backport` branch](https://github.com/hmtheboy154/mt7902/tree/backport) of the same repo builds `mt7902e.ko` for the PCIe side if it ever matters.
+Working as of 2026-09-14. The notes in this section record the state before that and how the driver was found to be unusable; the change that made it work has not been written up yet. Earlier: unsupported and not attempted, 2.5 GbE is wired. No Valve kernel binds it: 6.18.42's `mt7921e` advertises `7920`/`7922`/`7961` and no `7902`, so the device sits unpowered with its BARs `[disabled]`. Mainline 7.2 does bind it (`c26319afb5fb`), which is worse. MediaTek have never published MT7902 Wi-Fi firmware, so probe fails, the device stays bound anyway, and `mt7921_pci_remove()` (also the `.shutdown` hook) hangs every power-off in `napi_disable_locked`. `mt7921e` is blacklisted here; see [hardware/kernel/](../kernel/README.md). The [`backport` branch](https://github.com/hmtheboy154/mt7902/tree/backport) of the same repo builds `mt7902e.ko` for the PCIe side if it ever matters.
 
 ## Re-deriving the patches
 

@@ -366,7 +366,7 @@ There is also a fallback-initramfs entry (`frl-probe-fallback`), which boots the
 
 ## Persistence
 
-A SteamOS A/B update replaces the rootfs slot and the per-slot EFI partition, and only an allowlisted `/etc` subset carries over; see [SteamOS persistence](../../README.md#steamos-persistence). So the kernel, its modules, the mkinitcpio preset and `custom.cfg` are all destroyed. The keep-listed `steam-machine-kernel.service` survives, and that is enough:
+A SteamOS A/B update replaces the rootfs slot and the per-slot EFI partition, and only an allowlisted `/etc` subset carries over; see [SteamOS persistence](../../docs/steamos-persistence.md). So the kernel, its modules, the mkinitcpio preset and `custom.cfg` are all destroyed. The keep-listed `steam-machine-kernel.service` survives, and that is enough:
 
 1. Update lands. Machine boots the stock Valve kernel: the FRL entry no longer exists and `grub.cfg` was never modified, so this needs nothing to go right.
 2. `steam-machine-kernel.service` starts and runs `install.sh --boot`.

@@ -72,11 +72,11 @@ So on the boot after an update that ate the drop-in, restoring the file alone wo
 
 ## Persistence
 
-`/etc/systemd/journald.conf.d` is not on the default keep list (verified 2026-08-17: no such entry and no `/etc/systemd/**` wildcard; the systemd entries are specific to `/etc/systemd/system/*.{service,socket,mount}` and their drop-in and `.wants`/`.requires` directories). The keep entry names the specific file, never the directory, and `--boot` restores it from a unit at every boot. See [SteamOS persistence](../../README.md#steamos-persistence).
+`/etc/systemd/journald.conf.d` is not on the default keep list (verified 2026-08-17: no such entry and no `/etc/systemd/**` wildcard; the systemd entries are specific to `/etc/systemd/system/*.{service,socket,mount}` and their drop-in and `.wants`/`.requires` directories). The keep entry names the specific file, never the directory, and `--boot` restores it from a unit at every boot. See [SteamOS persistence](../../docs/steamos-persistence.md).
 
 Without the keep entry the drop-in is dropped on the next update, journald falls back to 50 MB, and the failure conceals itself: the next person looking for evidence of an overnight fault finds none, which reads as "nothing was logged" rather than "the log was truncated".
 
 ## Traps
 
-- **The filename is the whole trick.** systemd sorts drop-ins by filename across all directories and the file sorted last wins. Valve's are `persistent-store.conf` and `system-max-use.conf`, so a `99-` prefix loses (`9` sorts before `s`) and the drop-in is silently overridden by the exact setting it exists to replace, with no error and no log line. `zz-` sorts after both. See [config drop-in ordering](../../README.md#config-drop-in-ordering).
+- **The filename is the whole trick.** systemd sorts drop-ins by filename across all directories and the file sorted last wins. Valve's are `persistent-store.conf` and `system-max-use.conf`, so a `99-` prefix loses (`9` sorts before `s`) and the drop-in is silently overridden by the exact setting it exists to replace, with no error and no log line. `zz-` sorts after both. See [config drop-in ordering](../../docs/steamos-persistence.md#config-drop-in-ordering).
 - journald has no reload. A restored drop-in does nothing until journald restarts, which is why `--boot` restarts it when the file changed.

@@ -65,7 +65,7 @@ The snippets are sourced from the repo, not copied. Editing `bashrc.d/aliases.sh
 
 ## Persistence
 
-`~/.bashrc` and the repo checkout are both on `/home`, which an A/B update does not touch, so there is no keep entry and no `--boot` self-heal. This is the exception in this repo rather than the rule. See [SteamOS persistence](../../README.md#steamos-persistence).
+`~/.bashrc` and the repo checkout are both on `/home`, which an A/B update does not touch, so there is no keep entry and no `--boot` self-heal. This is the exception in this repo rather than the rule. See [SteamOS persistence](../../docs/steamos-persistence.md).
 
 ## Traps
 

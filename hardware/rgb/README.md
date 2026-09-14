@@ -1,6 +1,6 @@
 # RGB lighting (off)
 
-Status: working. Motherboard (ITE IT5711) and Kingston FURY DDR5 LEDs are blanked via OpenRGB Static mode and stay off across reboots and A/B updates. GPU shroud strip pending the sync cable.
+Status: working. Motherboard (ITE IT5711) and Kingston FURY DDR5 LEDs are blanked via OpenRGB Static mode and stay off across reboots and A/B updates. The GPU shroud strip is on the board's ARGB header via the XFX sync cable (connected 2026-09-14) and blanks with the rest.
 
 ```sh
 SUDO_ASKPASS=/usr/bin/ksshaskpass sudo -A ./install.sh
@@ -17,7 +17,7 @@ RGB is tacky and distracting in a living room. This subsystem turns every LED in
 
 The XFX Mercury RX 9070 XT (`RX-97TRGBBB9`, PCI `1002:7550`, subsystem `1eae:8811`) carries no RGB microcontroller on any of its six I2C buses, and nothing on USB or hidraw belongs to it. OpenRGB will never detect it as a GPU. The shroud strip is a dumb WS2812-style slave with an ARGB input, driven by a supplied sync cable; unconnected, it runs a hardcoded rainbow from a small onboard driver. Bus scan evidence and the upstream issue are in [hardware/sensors/history.md](../sensors/history.md#2026-08-02-rgb-the-gpu-has-no-controller).
 
-Fix: plug the XFX sync cable into one of the three **ARGB_V2** headers on the B850M FORCE WIFI6E V2 (3-pin 5V/Data/GND, 4-pin body with position 3 keyed out, 3 A and 256 LEDs max per header). The strip then becomes a zone of the controller OpenRGB already detects:
+Fix (done 2026-09-14): the XFX sync cable is plugged into one of the three **ARGB_V2** headers on the B850M FORCE WIFI6E V2 (3-pin 5V/Data/GND, 4-pin body with position 3 keyed out, 3 A and 256 LEDs max per header). The strip then becomes a zone of the controller OpenRGB already detects:
 
 ```
 1: B850M FORCE WIFI6E V2   IT5711-GIGABYTE V1.0.29.6
@@ -93,7 +93,7 @@ Split because OpenRGB is a per-user Flatpak reached through the seat's uaccess A
 
 ## Persistence
 
-Only an allowlisted subset of `/etc` survives a SteamOS A/B update; see [SteamOS persistence](../../README.md#steamos-persistence).
+Only an allowlisted subset of `/etc` survives a SteamOS A/B update; see [SteamOS persistence](../../docs/steamos-persistence.md).
 
 | Path                                                | Reboot | SteamOS A/B update      |
 | --------------------------------------------------- | ------ | ----------------------- |

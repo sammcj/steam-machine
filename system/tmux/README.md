@@ -59,7 +59,7 @@ Enabled, the unit would start at boot before Plasma sets any of that, and the se
 
 ## Persistence
 
-Nothing here is in `/etc` or `/usr`, so there is no `--boot` self-heal and no keep entry. The unit and shell snippet are on `/home` (`nvme0n1p8`) and the linger flag is on `/var` (`nvme0n1p6`), both their own partitions, confirmed with `findmnt -T /home /var`. See [SteamOS persistence](../../README.md#steamos-persistence).
+Nothing here is in `/etc` or `/usr`, so there is no `--boot` self-heal and no keep entry. The unit and shell snippet are on `/home` (`nvme0n1p8`) and the linger flag is on `/var` (`nvme0n1p6`), both their own partitions, confirmed with `findmnt -T /home /var`. See [SteamOS persistence](../../docs/steamos-persistence.md).
 
 ## Traps
 

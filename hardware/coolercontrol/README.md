@@ -111,7 +111,7 @@ There is no packaged build for SteamOS. Upstream publishes a standalone x86_64 b
 
 ## Persistence
 
-Only an allowlisted subset of `/etc` survives a SteamOS A/B update; see [SteamOS persistence](../../README.md#steamos-persistence). The default list covers the unit and its enable symlink. It does not cover `/etc/coolercontrol`, and losing that directory is the one failure here that is more than cosmetic: the daemon would come back with the upstream default `apply_on_boot = true` and start reapplying saved profiles to the fans.
+Only an allowlisted subset of `/etc` survives a SteamOS A/B update; see [SteamOS persistence](../../docs/steamos-persistence.md). The default list covers the unit and its enable symlink. It does not cover `/etc/coolercontrol`, and losing that directory is the one failure here that is more than cosmetic: the daemon would come back with the upstream default `apply_on_boot = true` and start reapplying saved profiles to the fans.
 
 Both halves of the repo-wide pattern are used:
 

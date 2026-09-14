@@ -109,7 +109,7 @@ It increments only on a wake sourced from that device. `1` means the magic packe
 
 ## Persistence
 
-Keep-list mechanics are in the top-level README under [SteamOS persistence](../../README.md#steamos-persistence). `/etc/systemd/network` is not on the default list and `/etc/NetworkManager/system-connections/*` is, which is the persistence reason for carrying both mechanisms.
+Keep-list mechanics are in the top-level README under [SteamOS persistence](../../docs/steamos-persistence.md). `/etc/systemd/network` is not on the default list and `/etc/NetworkManager/system-connections/*` is, which is the persistence reason for carrying both mechanisms.
 
 ## Traps
 

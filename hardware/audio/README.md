@@ -58,7 +58,7 @@ After any re-seat of the dongle, check `wpctl status`: WirePlumber picks a new d
 
 ## Persistence
 
-The drop-in lives under `/home`, which is its own partition and untouched by SteamOS A/B updates. Nothing to keep-list. See [SteamOS persistence](../../README.md#steamos-persistence).
+The drop-in lives under `/home`, which is its own partition and untouched by SteamOS A/B updates. Nothing to keep-list. See [SteamOS persistence](../../docs/steamos-persistence.md).
 
 ## Traps
 

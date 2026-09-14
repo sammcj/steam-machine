@@ -50,7 +50,7 @@ sudo sshd -T | grep -iE 'clientalive|allowusers|permitrootlogin'
 
 ## Persistence
 
-The default keep list covers only `/etc/ssh/*_key` and `*_key.pub`, so the drop-in needs its own entry, and `--boot` restores it from a unit at every boot. The entry names the one file, never `/etc/ssh/*` or the `sshd_config.d` directory: `/etc/ssh` is a directory openssh and SteamOS both ship into, and `99-archlinux.conf` and the symlinked `20-systemd-userdb.conf` are package-owned and restored by the update itself. See [SteamOS persistence](../../README.md#steamos-persistence).
+The default keep list covers only `/etc/ssh/*_key` and `*_key.pub`, so the drop-in needs its own entry, and `--boot` restores it from a unit at every boot. The entry names the one file, never `/etc/ssh/*` or the `sshd_config.d` directory: `/etc/ssh` is a directory openssh and SteamOS both ship into, and `99-archlinux.conf` and the symlinked `20-systemd-userdb.conf` are package-owned and restored by the update itself. See [SteamOS persistence](../../docs/steamos-persistence.md).
 
 ## Traps
 

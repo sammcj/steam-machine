@@ -67,7 +67,6 @@ For frequency, htop's Text meter mode (`column_meter_modes` entry `2` instead of
 
 It costs the bar graph and a lot of horizontal width, a fair trade on a TV but not in a small terminal. CPU frequency readings on AMD derive from APERF/MPERF and only tick in C0, so an apparently pinned 5.2 GHz at idle is not what it looks like: see [system/power/](../power/README.md).
 
-htop shows 8 CPU meters, not 16, because [SMT is off in the BIOS](../../README.md#smt-is-off-in-the-bios).
 
 ## Usage
 
@@ -94,7 +93,7 @@ The boot unit restores `/etc/htoprc` whenever it differs from the repo (nothing 
 
 ## Persistence
 
-`/etc/htoprc` needs the keep entry and the self-heal; `/root` and `/home` do not, because both are on the home partition. All three `/etc` paths are on the overlay, so none of this needs the rootfs unlocked. See [SteamOS persistence](../../README.md#steamos-persistence).
+`/etc/htoprc` needs the keep entry and the self-heal; `/root` and `/home` do not, because both are on the home partition. All three `/etc` paths are on the overlay, so none of this needs the rootfs unlocked. See [SteamOS persistence](../../docs/steamos-persistence.md).
 
 ## Traps
 

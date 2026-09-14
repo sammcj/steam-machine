@@ -69,7 +69,7 @@ If it locks you out, do nothing. `firewall-cmd --reload` fires on a timer and re
 
 ## Persistence
 
-`/etc/firewalld` is not on the keep list, so the permanent rules are expected to vanish on an A/B update. Allowlisting `public.xml` would be the wrong fix: firewalld and SteamOS both own it, and pinning this machine's copy would freeze it against every future upstream change. Instead the unit (in `/etc/systemd/system`, which is keep-listed) reconciles at boot: it compares the desired rule set against what is installed and rewrites when they differ, so a GUA renumber self-corrects on the next boot too. See [SteamOS persistence](../../README.md#steamos-persistence).
+`/etc/firewalld` is not on the keep list, so the permanent rules are expected to vanish on an A/B update. Allowlisting `public.xml` would be the wrong fix: firewalld and SteamOS both own it, and pinning this machine's copy would freeze it against every future upstream change. Instead the unit (in `/etc/systemd/system`, which is keep-listed) reconciles at boot: it compares the desired rule set against what is installed and rewrites when they differ, so a GUA renumber self-corrects on the next boot too. See [SteamOS persistence](../../docs/steamos-persistence.md).
 
 The failure it prevents is silent: nothing breaks when the rules disappear, the machine just quietly starts accepting inbound IPv6 again.
 

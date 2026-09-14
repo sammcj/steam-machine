@@ -18,7 +18,7 @@ That is the stock mask on this box (`0xFFF7BFFF`) with bit 14 set - nothing
 else changes.
 
 It works, and then a SteamOS update silently deletes it. `/etc/modprobe.d` is
-not on the A/B keep list (see [SteamOS persistence](../../README.md#steamos-persistence)),
+not on the A/B keep list (see [SteamOS persistence](../../docs/steamos-persistence.md)),
 so LACT's controls go back to greyed-out and the only symptom is LACT offering
 to enable overclocking again as if it had never been done.
 

@@ -79,7 +79,7 @@ Reports the three settings, the sampled C-state residency, live EPP, held inhibi
 
 ## Persistence
 
-`/etc/sysctl.d` and `/etc/udev/rules.d` are both absent from the default keep list (verified 2026-08-03), hence the keep entry naming both files and the boot self-heal. The self-heal re-applies the settings as well as restoring the files: `systemd-sysctl.service` runs at `sysinit.target` and the ahci hosts appear during early boot, both far earlier than this unit can run, so restoring the files alone would leave the settings inactive until the next reboot. See [SteamOS persistence](../../README.md#steamos-persistence).
+`/etc/sysctl.d` and `/etc/udev/rules.d` are both absent from the default keep list (verified 2026-08-03), hence the keep entry naming both files and the boot self-heal. The self-heal re-applies the settings as well as restoring the files: `systemd-sysctl.service` runs at `sysinit.target` and the ahci hosts appear during early boot, both far earlier than this unit can run, so restoring the files alone would leave the settings inactive until the next reboot. See [SteamOS persistence](../../docs/steamos-persistence.md).
 
 ## Traps
 

@@ -96,7 +96,7 @@ atomic-update.conf.d/          allowlists the /etc config so an A/B update keeps
 
 ## Persistence
 
-Only an allowlisted subset of `/etc` survives a SteamOS A/B update; see [SteamOS persistence](../../README.md#steamos-persistence). The default list covers the unit and its enable symlink but none of the four config files this subsystem installs:
+Only an allowlisted subset of `/etc` survives a SteamOS A/B update; see [SteamOS persistence](../../docs/steamos-persistence.md). The default list covers the unit and its enable symlink but none of the four config files this subsystem installs:
 
 | Path                    | Carries what                          | Consequence if lost                                                        |
 | ----------------------- | ------------------------------------- | -------------------------------------------------------------------------- |

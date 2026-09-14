@@ -62,7 +62,7 @@ Two workarounds, neither applied:
 
 ## Persistence
 
-`/opt` is a SteamOS offload mount bind-mounted from the home partition (`findmnt -no SOURCE /opt` gives `/dev/nvme0n1p8[/.steamos/offload/opt]`), so it is writable without unlocking the rootfs and survives OS updates by itself. This subsystem needs no keep entry and no boot self-heal. See [SteamOS persistence](../../README.md#steamos-persistence).
+`/opt` is a SteamOS offload mount bind-mounted from the home partition (`findmnt -no SOURCE /opt` gives `/dev/nvme0n1p8[/.steamos/offload/opt]`), so it is writable without unlocking the rootfs and survives OS updates by itself. This subsystem needs no keep entry and no boot self-heal. See [SteamOS persistence](../../docs/steamos-persistence.md).
 
 ## Traps
 

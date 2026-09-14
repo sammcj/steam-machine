@@ -70,7 +70,7 @@ Run as `deck`, not with sudo. Everything here is per-user.
 
 ## Persistence
 
-Nothing here touches `/etc` or `/usr`, so there is no `--boot` and no keep entry. The script (this repo), the units (`~/.config/systemd/user`) and `user.conf` (`~/PortProton`) all live on `/home`, which an A/B update does not touch. See [SteamOS persistence](../../README.md#steamos-persistence).
+Nothing here touches `/etc` or `/usr`, so there is no `--boot` and no keep entry. The script (this repo), the units (`~/.config/systemd/user`) and `user.conf` (`~/PortProton`) all live on `/home`, which an A/B update does not touch. See [SteamOS persistence](../../docs/steamos-persistence.md).
 
 PortProton itself is the Flatpak `ru.linux_gaming.PortProton`. `~/PortProton` is its data directory (a symlink target the Flatpak creates), not part of the Flatpak install, so a PortProton update does not disturb any of this either.
 
