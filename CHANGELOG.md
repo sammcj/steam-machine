@@ -2,6 +2,15 @@
 
 <!-- AI agents: After completing changes to this project, add a terse TLDR style bullet describing the change under today's date heading (## YYYY-MM-DD), newest date first. Create the date heading if it does not exist. No versioning is required. -->
 
+## 2026-09-14
+
+- **Docs restructured for readability.** Top-level README is now an index: subsystem table covering all 25 directories (9 were previously unlinked), one-line status entries, and platform notes only for what no subsystem owns (SteamOS persistence, config drop-in ordering, systemd boot-safety rule, SMT, `lib/`). Subsystem READMEs share one shape: status, usage block, What it does, Usage, What is installed, Persistence, Traps, History.
+- **Investigation narrative moved to `history.md`** beside the README in kernel, display, sensors, coolercontrol, bluetooth, usb, audio, power and rustdesk. Facts preserved, chronology kept. All README.md files together went from 5676 to 3444 lines; kernel 894 to 493, display 888 to 151.
+- **New reference files**: `hardware/kernel/kernel-config.md` (the 2026-08-08 config audit) and `hardware/sensors/smbus-reference.md` (SMBus/I2C on AM5, address and register maps, ioctl reference, the no-SPD-write-protection fact, all previously spread across the top README, sensors, rgb and the ram plan).
+- **Deleted**: `hardware/ram/rgb_disable-plan.md` (never-executed plan contradicted by `hardware/rgb`; the 2026-08-03 entry below claiming it was already deleted was wrong) and `hardware/kernel/steamos-issue-2698-followup.md` (draft forum comment; unique facts archived in `hardware/kernel/history.md`).
+- **Stale statements fixed**: sudo timeout is six hours not 15 minutes; ssh keepalives no longer described as paired with the removed inhibitor (also in network and power); redetect has two triggers not four; `i2c-dev` is loaded by SteamOS, not deliberately unloaded; DIMM temps confirmed rather than pending a reboot; audio README topology matched to the current USB layout (`7-1` on `13:00.0`); kernel version references aligned on 7.2.3 with one version table; powertop "two" survivors is three; install.sh comment now lists all six subsystems without `--boot`; rustdesk keep entry documented; storage `*.timer` correctly noted as not keep-listed.
+- **Still open**: `hardware/audio/install.sh --status` keys its link-speed hint on pre-renumber controller addresses (`11:00.4`/`0f:00.0`); the dongle is on `13:00.0`.
+
 ## 2026-09-07
 
 - **The "USB 3.0" extension cable is a USB 2.0 cable.** Nothing on this machine had *ever* enumerated at SuperSpeed — across every boot in the journal, through several hubs, cables and ports — which looks systemic and points at a BIOS setting. It is not. Same drive, same physical connector: **direct into the rear port gives 5000M SuperSpeed** (`6-2`), **through the extension cable gives 480M** (`5-2`). The board is fine; the cable does not carry the SuperSpeed pairs. A USB 2.0 cable with a blue connector.

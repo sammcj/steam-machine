@@ -1,3 +1,6 @@
+> **Vendored upstream doc, kept as-is below this banner.** This repo does not use its make-install/blacklist path; the build, install, boot-restore and keep-list handling live in [../README.md](../README.md) and `../install.sh`.
+> Note the PCIe-only warning below is wrong for this board: its MT7902 Bluetooth is a USB function (`0e8d:7902`) and this driver is what serves it.
+
 # btusb_mt7902
 
 This is basically the mainline version of btusb & btmtk with [patches to support MT7902](https://lore.kernel.org/all/20260219231624.8226-1-sean.wang@kernel.org/) & firmware provided by Mediatek. I stripped down all the unnecessary files & other hardware support to ensure only MT7902 card is supported.

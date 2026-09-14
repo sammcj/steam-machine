@@ -1,8 +1,8 @@
-# GPU — keeping AMD overdrive alive across SteamOS updates
+# GPU - keeping AMD overdrive alive across SteamOS updates
 
 All of this was verified on-machine on 2026-08-02, not inferred.
 
-## What this is for
+## What it does
 
 LACT (`io.github.ilya_zlobintsev.LACT`, Flatpak, with `lactd.service` running as
 root) can only expose clock, voltage, power-limit and fan controls when `amdgpu`
@@ -14,13 +14,13 @@ is loaded with the **PP_OVERDRIVE** bit (`0x4000`) set in `ppfeaturemask`. Its
     options amdgpu ppfeaturemask=0xFFF7FFFF
 ```
 
-That is the stock mask on this box (`0xFFF7BFFF`) with bit 14 set — nothing
+That is the stock mask on this box (`0xFFF7BFFF`) with bit 14 set - nothing
 else changes.
 
 It works, and then a SteamOS update silently deletes it. `/etc/modprobe.d` is
-not on the A/B keep list, so LACT's controls go back to greyed-out and the only
-symptom is LACT offering to enable overclocking again as if it had never been
-done.
+not on the A/B keep list (see [SteamOS persistence](../../README.md#steamos-persistence)),
+so LACT's controls go back to greyed-out and the only symptom is LACT offering
+to enable overclocking again as if it had never been done.
 
 **This is not hypothetical.** SteamOS snapshots `/etc` immediately before
 discarding it, and the file was recovered from the snapshot taken by the update
@@ -32,11 +32,11 @@ etc/modprobe.d/
 etc/modprobe.d/99-amdgpu-overdrive.conf
 ```
 
-That tarball contains exactly one file, and it is this one — every other
+That tarball contains exactly one file, and it is this one - every other
 `/etc/modprobe.d` entry on the machine was already allowlisted by another
 subsystem here. Overdrive was the one thing nobody had covered.
 
-## What gets installed
+## What is installed
 
 | File | Purpose |
 | --- | --- |
@@ -53,7 +53,7 @@ subsystem here. Overdrive was the one thing nobody had covered.
 
 Root is needed: `SUDO_ASKPASS=/usr/bin/ksshaskpass sudo -A ./install.sh`.
 
-## Details worth knowing
+## Traps
 
 **The repo copy is byte-identical to LACT's.** No comment header, deliberately.
 LACT rewrites that file whenever its overdrive toggle is flipped, and a comment
@@ -79,7 +79,7 @@ practice the allowlist entry means this path should never fire at all.
 
 **LACT's initramfs regeneration is a no-op here, twice over.** LACT runs
 `mkinitcpio` after writing the file, on the assumption that `amdgpu` loads from
-the initramfs. On this machine it does not — the image contains
+the initramfs. On this machine it does not - the image contains
 `etc/modprobe.d/` but no `amdgpu.ko`, so `/etc/modprobe.d` is read at real
 module load:
 
@@ -110,7 +110,7 @@ reboot is outstanding.
 
 ## Related
 
-- Overclocking itself is still (L) on the TODO — this only makes the controls
+- Overclocking itself is still (L) on the TODO - this only makes the controls
   *available*, no clocks or limits are set here.
 - `amdgpu` module parameters for the display path live in
   [hardware/display/](../display/README.md), in a separate `modprobe.d` file
