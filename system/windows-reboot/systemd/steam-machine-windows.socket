@@ -1,0 +1,22 @@
+# Reboot-to-Windows trigger. Connecting to this socket starts one instance of
+# steam-machine-windows@.service as root, which sets the firmware's one-shot
+# BootNext to "Windows Boot Manager" and reboots. Only `deck` can connect.
+#
+# A socket rather than a polkit rule or a sudoers line because *.socket,
+# *.service and *.wants/** are all on Valve's default atomic-update keep list:
+# nothing here needs its own keep-list entry to survive an A/B update.
+[Unit]
+Description=Reboot-to-Windows trigger socket (steam-machine)
+
+[Socket]
+ListenStream=/run/steam-machine-windows.sock
+SocketUser=deck
+SocketGroup=deck
+SocketMode=0600
+# One service instance per connection; the connection is consumed on accept,
+# so a client that disconnects early cannot leave the unit re-triggering.
+Accept=yes
+MaxConnections=1
+
+[Install]
+WantedBy=sockets.target

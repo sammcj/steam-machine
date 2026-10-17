@@ -59,6 +59,7 @@ Each directory has a README with usage, what is installed, how it persists, and 
 | [ssh](system/ssh/)                       | working                        | sshd policy pinned, keepalives on                  |
 | [sudo](system/sudo/)                     | working                        | sudo password caching without a tty                |
 | [tmux](system/tmux/)                     | working                        | tmux server that survives SSH disconnect           |
+| [windows-reboot](system/windows-reboot/) | working                        | One-click reboot to Windows from Desktop and Steam |
 
 ## Status
 

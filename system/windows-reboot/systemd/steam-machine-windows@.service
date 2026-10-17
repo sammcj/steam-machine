@@ -1,0 +1,22 @@
+# Started by steam-machine-windows.socket, never at boot. Sets UEFI BootNext to
+# the "Windows Boot Manager" entry, then reboots. BootNext is consumed by the
+# firmware on the next boot, so every boot after Windows lands on SteamOS again.
+#
+# The logic is inline on purpose: this runs as root on request from an
+# unprivileged socket, so it must not exec anything deck can edit (the repo is
+# deck-owned). The unit file in /etc is root-owned.
+[Unit]
+Description=Set UEFI BootNext to Windows and reboot (steam-machine)
+
+[Service]
+Type=oneshot
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+TimeoutStartSec=30
+# Picks the entry labelled exactly "Windows Boot Manager" and takes its
+# four-hex-digit number. `$$` and no backslashes: systemd expands `$` and C
+# escapes in ExecStart before sh sees it.
+# --no-block on the reboot: a blocking systemctl from inside a unit's own
+# ExecStart waits on a job that cannot be dispatched until this one finishes.
+ExecStart=/bin/sh -euc 'n=$$(/usr/bin/efibootmgr | grep -E -m1 "^Boot[0-9A-Fa-f]{4}[*]? Windows Boot Manager" | cut -c5-8); [ -n "$$n" ] || { echo "ERROR no Windows Boot Manager entry"; exit 1; }; /usr/bin/efibootmgr --bootnext "$$n" >/dev/null; /usr/bin/efibootmgr | grep -qx "BootNext: $$n" || { echo "ERROR BootNext not set"; exit 1; }; echo "OK Boot$$n"; /usr/bin/systemctl --no-block reboot'

@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Add (or update) the "Reboot to Windows" non-Steam shortcut in shortcuts.vdf.
+
+Steam rewrites shortcuts.vdf from memory on exit, so this refuses to run while
+Steam is running. Backs the file up first. Idempotent: an existing entry with
+the same AppName is updated in place rather than duplicated.
+
+    add-steam-shortcut [path/to/shortcuts.vdf ...]   default: every userdata dir
+"""
+import glob
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import time
+import zlib
+
+NAME = "Reboot to Windows"
+HERE = os.path.dirname(os.path.realpath(__file__))
+EXE = os.path.join(HERE, "reboot-to-windows")
+
+# Binary VDF: 0x00 map, 0x01 string, 0x02 int32, 0x08 end of map.
+def parse(buf, i=0):
+    out = {}
+    while True:
+        t = buf[i]; i += 1
+        if t == 0x08:
+            return out, i
+        j = buf.index(b"\0", i); key = buf[i:j].decode(); i = j + 1
+        if t == 0x00:
+            out[key], i = parse(buf, i)
+        elif t == 0x01:
+            j = buf.index(b"\0", i); out[key] = buf[i:j].decode(); i = j + 1
+        elif t == 0x02:
+            out[key] = struct.unpack_from("<i", buf, i)[0]; i += 4
+        else:
+            raise ValueError(f"unsupported vdf type {t:#x} at {i - 1}")
+
+def dump(d):
+    b = b""
+    for k, v in d.items():
+        kb = k.encode() + b"\0"
+        if isinstance(v, dict):
+            b += b"\x00" + kb + dump(v)
+        elif isinstance(v, int):
+            b += b"\x02" + kb + struct.pack("<i", v)
+        else:
+            b += b"\x01" + kb + v.encode() + b"\0"
+    return b + b"\x08"
+
+def entry(old=None):
+    exe = f'"{EXE}"'
+    appid = zlib.crc32((exe + NAME).encode()) | 0x80000000
+    e = dict(old or {})
+    e.update({
+        "appid": struct.unpack("<i", struct.pack("<I", appid))[0],
+        "AppName": NAME, "Exe": exe, "StartDir": f'"{HERE}"',
+        "icon": "", "ShortcutPath": "", "LaunchOptions": "",
+        "IsHidden": 0, "AllowDesktopConfig": 1, "AllowOverlay": 0,
+        "OpenVR": 0, "Devkit": 0, "DevkitGameID": "", "DevkitOverrideAppID": 0,
+        "LastPlayTime": e.get("LastPlayTime", 0), "FlatpakAppID": "",
+    })
+    e.setdefault("tags", {})
+    return e
+
+def main(paths):
+    if subprocess.run(["pgrep", "-x", "steam"], capture_output=True).returncode == 0:
+        sys.exit("Steam is running: close it first (it overwrites shortcuts.vdf on exit)")
+    paths = paths or glob.glob(os.path.expanduser("~/.local/share/Steam/userdata/*/config/shortcuts.vdf"))
+    if not paths:
+        sys.exit("no shortcuts.vdf found")
+    for p in paths:
+        buf = open(p, "rb").read()
+        root, _ = parse(buf)
+        sc = root.setdefault("shortcuts", {})
+        key = next((k for k, v in sc.items() if v.get("AppName") == NAME), None)
+        if key is None:
+            key = str(max((int(k) for k in sc), default=-1) + 1)
+        sc[key] = entry(sc.get(key))
+        out = dump(root)
+        assert parse(out)[0] == root, "round-trip mismatch, not writing"
+        bak = f"{p}.bak-{time.strftime('%Y%m%d-%H%M%S')}"
+        shutil.copy2(p, bak)
+        open(p, "wb").write(out)
+        print(f"{p}: '{NAME}' as entry {key} (backup {bak})")
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

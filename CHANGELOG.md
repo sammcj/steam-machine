@@ -4,6 +4,8 @@
 
 ## 2026-10-17
 
+- **New `system/windows-reboot/`: one-click "Reboot to Windows"** from the Desktop, app menu and Steam library (Game Mode included). Sets UEFI `BootNext` to `Windows Boot Manager` (one-shot, no GRUB involvement) via a deck-only socket-activated root unit, since Game Mode cannot show a sudo prompt. Units are on Valve's default keep list. `bin/add-steam-shortcut` adds the non-Steam entry to `shortcuts.vdf` with Steam closed, backing it up first.
+- **SteamOS updated to 3.9.3 (beta branch) with Valve's own `7.2.7-valve2-neptune-72` kernel, which has the native FRL encoder, `AMD_PRIVATE_COLOR`, `allm_mode` and the 2026 Steam Controller IDs.** HDMI VRR patches unverified; worth testing whether the custom kernel can be retired. The 7.2.11 build was never installed: the update's self-heal restored cached 7.2.3 as designed.
 - **Kernel rebased 7.2.3 → 7.2.11** (branch `frl-7211`), built and staged with `it87` + `btusb_mt7902` ahead of a pending SteamOS update. Not yet installed.
 - **All eight patches re-verified against upstream.** `0001`–`0006` are still needed: the AMD HDMI 2.1 series (v3) and the FRL-cap fix are merged in `amd-staging-drm-next` but in neither `v7.3-rc7` nor `v7.2.11` (7.4 material). 7.3-rc7 was considered as the base and rejected, since it carries only `0007`/`0008`.
 - **`0008` swapped from Valve's 6.18 `hid-steam.c` to upstream's 7.3-rc7 copy.** 7.2.y backported nine `hid-steam` fixes, so Valve's verbatim file conflicted and would have reverted them; upstream merged its own 2026 Steam Controller driver for 7.3. Drop `0007`/`0008` on a 7.3 base. `0005` refreshed for context drift. The repo series reproduces the build branch exactly.
