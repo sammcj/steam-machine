@@ -2,6 +2,13 @@
 
 <!-- AI agents: After completing changes to this project, add a terse TLDR style bullet describing the change under today's date heading (## YYYY-MM-DD), newest date first. Create the date heading if it does not exist. No versioning is required. -->
 
+## 2026-10-17
+
+- **Kernel rebased 7.2.3 → 7.2.11** (branch `frl-7211`), built and staged with `it87` + `btusb_mt7902` ahead of a pending SteamOS update. Not yet installed.
+- **All eight patches re-verified against upstream.** `0001`–`0006` are still needed: the AMD HDMI 2.1 series (v3) and the FRL-cap fix are merged in `amd-staging-drm-next` but in neither `v7.3-rc7` nor `v7.2.11` (7.4 material). 7.3-rc7 was considered as the base and rejected, since it carries only `0007`/`0008`.
+- **`0008` swapped from Valve's 6.18 `hid-steam.c` to upstream's 7.3-rc7 copy.** 7.2.y backported nine `hid-steam` fixes, so Valve's verbatim file conflicted and would have reverted them; upstream merged its own 2026 Steam Controller driver for 7.3. Drop `0007`/`0008` on a 7.3 base. `0005` refreshed for context drift. The repo series reproduces the build branch exactly.
+- **Noted SteamOS 3.9 Preview** moves Valve's kernel to 7.2 with reported preliminary FRL - re-test whether this kernel is still needed once 3.9 is stable.
+
 ## 2026-09-07
 
 - **The "USB 3.0" extension cable is a USB 2.0 cable.** Nothing on this machine had *ever* enumerated at SuperSpeed — across every boot in the journal, through several hubs, cables and ports — which looks systemic and points at a BIOS setting. It is not. Same drive, same physical connector: **direct into the rear port gives 5000M SuperSpeed** (`6-2`), **through the extension cable gives 480M** (`5-2`). The board is fine; the cable does not carry the SuperSpeed pairs. A USB 2.0 cable with a blue connector.

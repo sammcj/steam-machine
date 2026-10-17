@@ -1,14 +1,14 @@
 # Kernel patches
 
-Everything this machine's kernel carries on top of stock mainline, as `git format-patch` output. Applied in numeric order onto a clean `v7.2.2` tree they reproduce the running kernel exactly.
+Everything this machine's kernel carries on top of stock mainline, as `git format-patch` output. Applied in numeric order onto a clean `v7.2.11` tree they reproduce the current build exactly (verified 2026-10-17 by `git am` into a fresh worktree and diffing against the build branch).
 
 ```bash
 cd /home/deck/kernel-frl/build72
-git checkout -b frl-rebuild v7.2.2
+git checkout -b frl-rebuild v7.2.11
 git am /home/deck/git/steam-machine/hardware/kernel/patches/*.patch
 ```
 
-All eight applied to `v7.2.2` with no fuzz and no conflicts on 2026-08-29. Verified against the 7.2.1 and 7.2.2 changelogs beforehand: neither release touches `drivers/gpu/drm/amd`, `drivers/hid/hid-steam.c` or `hid-ids.h`, so nothing here was upstreamed or superseded. `0006` in particular was expected to land via AMD's "DC Patches Aug 10 2026" series and has **not** reached 7.2.x stable - keep carrying it.
+All eight applied to `v7.2.2` with no fuzz and no conflicts on 2026-08-29. On 2026-10-17 (7.2.3 → 7.2.11) `0001`–`0007` rebased clean; `0008` was replaced, see below. Verified against the 7.2.1 and 7.2.2 changelogs beforehand: neither release touches `drivers/gpu/drm/amd`, `drivers/hid/hid-steam.c` or `hid-ids.h`, so nothing here was upstreamed or superseded. `0006` in particular was expected to land via AMD's "DC Patches Aug 10 2026" series and has **not** reached 7.2.x stable - keep carrying it.
 
 Tags earlier than `v7.2` are still reachable if you need to reproduce an older result; `v7.2-rc6` was the tree everything up to 2026-08-08 was measured on.
 
@@ -21,13 +21,21 @@ Tags earlier than `v7.2` are still reachable if you need to reproduce an older r
 | `0005` HDMI ALLM | upstream, unmerged | Sends the HF-VSIF with `ALLM_Mode=1` when the sink supports it and content type is Game or VRR is active. |
 | `0006` restore FRL cap on non-destructive verify | upstream, unmerged | One line. Without it an established FRL link **collapses to TMDS across a hotplug** — and since VRR keys on `SIGNAL_TYPE_HDMI_FRL`, it takes VRR with it. |
 | `0007` 2026 Steam Controller device IDs | Valve | Four `#define`s: `IBEX` `0x1302` wired, `IBEX_BLE` `0x1303` Bluetooth, `PROTEUS` `0x1304` the puck, `NEREID` `0x1305`. |
-| `0008` `hid-steam` 2026 controller support | Valve, **not upstream** | Valve's `hid-steam.c` verbatim from `6.18.42-valve2`. Without it the puck falls through to `hid-generic` and `hid_steam` never loads. |
+| `0008` `hid-steam` 2026 controller support | upstream, **7.3** | `drivers/hid/hid-steam.c` verbatim from `v7.3-rc7` (Vicki Pfau, `0a80b4e8ec6a`). Without it the puck falls through to `hid-generic` and `hid_steam` never loads. Was Valve's 6.18.42 copy until 2026-10-17. |
 
-## Provenance of 0007-0008: Valve's, and nowhere else
+## 0007-0008 are upstream in 7.3: drop both when moving to 7.3
+
+**Changed 2026-10-17.** Upstream merged its own 2026 Steam Controller support for 7.3 (`0a80b4e8ec6a` "HID: steam: Initial 2026 Steam Controller support", via `hid-for-linus-2026081901`), with the same four device IDs as `0007`. 7.2.y stable meanwhile backported nine of upstream's `hid-steam` cleanups (locking, registration, teardown, short reads, 2015-controller sensors), so Valve's verbatim 6.18 file conflicted on the 7.2.11 rebase and taking it would have reverted every one of those fixes.
+
+`0008` is now upstream's 7.3-rc7 `hid-steam.c` dropped onto 7.2.11 unchanged. It needs nothing from 7.3 beyond `0007`'s IDs (`kzalloc_obj()` already exists in 7.2.11). **On a 7.3 base, drop `0007` and `0008`.**
+
+The section below is the history of the Valve copy, kept because it records how to reach Valve's source if it is ever needed again.
+
+## Provenance of the old 0007-0008: Valve's, and (then) nowhere else
 
 These two come from Valve's own kernel rather than a mailing list, which makes them different in kind from 0002-0006 and worth treating with more suspicion at each rebase.
 
-**They are not upstream.** Checked 2026-08-08 against both `torvalds/linux.git` and the HID maintainer tree `hid/hid.git`: the newest `drivers/hid/hid-steam.c` commits in either are from the 6.15 era ("Use new BTN_GRIP* buttons", "Remove the unused variable connected"). Nothing referencing IBEX, PROTEUS or NEREID exists in public kernel git. Valve have not posted the series to linux-input.
+**They were not upstream** (superseded, see above). Checked 2026-08-08 against both `torvalds/linux.git` and the HID maintainer tree `hid/hid.git`: the newest `drivers/hid/hid-steam.c` commits in either are from the 6.15 era ("Use new BTN_GRIP* buttons", "Remove the unused variable connected"). Nothing referencing IBEX, PROTEUS or NEREID exists in public kernel git. Valve have not posted the series to linux-input.
 
 **Getting them requires the full source package.** Valve's git is `git+ssh://` and needs credentials; anonymous HTTPS returns 403. The only public route is the 3.5 GB source package, which embeds a bare repo:
 
@@ -59,6 +67,8 @@ Install the stripped copy. Two related things bite at the same moment: `/usr/lib
 
 Provenance: **Fangzhi Zuo** (AMD), Reviewed-by **Harry Wentland**. Posted standalone on 30 July 2026 (`20260730205047.1016922-1-jerry.zuo@amd.com`) and picked up into Tom Chung's **"DC Patches Aug 10 2026"** as patch 31/34 (`20260805063937.2145774-32-chiahsuan.chung@amd.com`), which is the merge path — so this one should land upstream on its own and can be dropped at the next rebase.
 
+**Status 2026-10-17:** in `amd-staging-drm-next` as `c95daa3aa15f`, but in neither `v7.3-rc7` nor `v7.2.11` and not tagged for stable. Still needed; expect it in 7.4.
+
 ## Provenance of 0002–0005
 
 All four are **Fangzhi Zuo's** (AMD) series, posted to `amd-gfx` on **30 July 2026** and reviewed by **Harry Wentland** on 31 July. Message-ID `20260730171754.704049-1-jerry.zuo@amd.com`. To re-fetch the thread:
@@ -79,6 +89,8 @@ git log --oneline FETCH_HEAD -i --grep='HF-VSDB' --grep='ALLM' -- drivers/gpu/dr
 ```
 
 If they have landed, drop `0002`–`0005` and take the merged versions instead.
+
+**Status 2026-10-17:** v3 (11 Aug) has landed in `amd-staging-drm-next` - `0505751e5019` (EDID), `f13a8b4a7e86` (AMD VSDB FreeSync), `9ec95eed935c` (HF-VSDB VRR), `2151ff7f88f3` (ALLM, reworked as "Enable HDMI ALLM for Gaming-VRR") - plus follow-up fixes (`fabf2169cb45` VTEM on TMDS, `aa173a504e3b`, `a69d7c8a99b4` NULL deref, `f5c50b37a842`). None are in `v7.3-rc7`, so this is 7.4 material. The v1 posted versions are still what is carried here; swapping to the merged v3 means re-porting onto 7.2's un-split `amdgpu_dm.c`, which was not done.
 
 ## What "hand-ported" means here
 

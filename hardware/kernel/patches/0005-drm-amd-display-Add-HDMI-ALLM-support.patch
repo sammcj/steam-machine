@@ -1,9 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Sam McLeod <not@telling.github.com>
+From: Fangzhi Zuo <Jerry.Zuo@amd.com>
 Date: Thu, 6 Aug 2026 17:49:38 +1000
 Subject: [PATCH] drm/amd/display: Add HDMI ALLM support
 
-From: Fangzhi Zuo <Jerry.Zuo@amd.com>
 Upstream posting: https://lore.kernel.org/amd-gfx/20260730171754.704049-1-jerry.zuo@amd.com/
 
 Hand-ported to v7.2-rc6: the amdgpu_dm_connector.c hunk was applied to
@@ -20,10 +19,10 @@ That rework is not done here -- if a v2 is posted upstream, take that instead.
  3 files changed, 57 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c b/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c
-index e5d3d321fb2a..19f31bb82c65 100644
+index deac78ebb224..5f4cfbf221c1 100644
 --- a/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c
 +++ b/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c
-@@ -7740,8 +7740,22 @@ create_stream_for_sink(struct drm_connector *connector,
+@@ -7849,8 +7849,22 @@ create_stream_for_sink(struct drm_connector *connector,
  	update_stream_signal(stream, sink);
  
  	if (stream->signal == SIGNAL_TYPE_HDMI_TYPE_A ||
@@ -48,7 +47,7 @@ index e5d3d321fb2a..19f31bb82c65 100644
  
  	if (stream->signal == SIGNAL_TYPE_DISPLAY_PORT ||
  	    stream->signal == SIGNAL_TYPE_DISPLAY_PORT_MST ||
-@@ -9992,6 +10006,36 @@ static void update_freesync_state_on_stream(
+@@ -10180,6 +10194,36 @@ static void update_freesync_state_on_stream(
  	new_stream->vrr_infopacket = vrr_infopacket;
  	new_stream->allow_freesync = mod_freesync_get_freesync_enabled(&vrr_params);
  
@@ -85,7 +84,7 @@ index e5d3d321fb2a..19f31bb82c65 100644
  	if (new_crtc_state->freesync_vrr_info_changed)
  		drm_dbg_kms(adev_to_drm(adev), "VRR packet update: crtc=%u enabled=%d state=%d",
  			      new_crtc_state->base.crtc->base.id,
-@@ -10558,9 +10602,12 @@ static void amdgpu_dm_commit_planes(struct drm_atomic_commit *state,
+@@ -10753,9 +10797,12 @@ static void amdgpu_dm_commit_planes(struct drm_atomic_commit *state,
  		}
  
  		if (acrtc_state->stream) {
@@ -100,10 +99,10 @@ index e5d3d321fb2a..19f31bb82c65 100644
  	}
  
 diff --git a/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_helpers.c b/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_helpers.c
-index 6be7f6edd0b2..41bb6f893d7c 100644
+index ee7140d8dda8..c870e5bd4dd2 100644
 --- a/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_helpers.c
 +++ b/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_helpers.c
-@@ -183,7 +183,10 @@ enum dc_edid_status dm_helpers_parse_edid_caps(
+@@ -194,7 +194,10 @@ enum dc_edid_status dm_helpers_parse_edid_caps(
  				  edid_caps->display_name,
  				  AUDIO_INFO_DISPLAY_NAME_SIZE_IN_CHARS);
  
@@ -114,12 +113,12 @@ index 6be7f6edd0b2..41bb6f893d7c 100644
 +	}
  
  	if (edid_caps->edid_hdmi) {
- 		populate_hdmi_info_from_connector(link->dc->config.enable_frl, &connector->display_info.hdmi, edid_caps);
+ 		edid_caps->qs_bit = connector->display_info.rgb_quant_range_selectable;
 diff --git a/drivers/gpu/drm/amd/display/dc/dc_types.h b/drivers/gpu/drm/amd/display/dc/dc_types.h
-index 4ed1efa17270..aade3a79c988 100644
+index 6482e275e63b..b8c945b397b2 100644
 --- a/drivers/gpu/drm/amd/display/dc/dc_types.h
 +++ b/drivers/gpu/drm/amd/display/dc/dc_types.h
-@@ -224,6 +224,9 @@ struct dc_edid_caps {
+@@ -225,6 +225,9 @@ struct dc_edid_caps {
  	/*HDMI 2.0 caps*/
  	bool lte_340mcsc_scramble;
  

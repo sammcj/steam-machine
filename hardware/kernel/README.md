@@ -4,7 +4,7 @@
 
 **4K 120 Hz, RGB 4:4:4, 12 bpc, uncompressed, HDR10, zero underflow - over the GPU's native HDMI port**, on a hand-built mainline kernel. Achieved 2026-08-06. The UGREEN DP→HDMI converter is out of the chain entirely.
 
-> **Kernel version.** The machine runs **Linux 7.2.3**, release string `7.2.3-frlprobe`, built from `/home/deck/kernel-frl/build72` (branch `frl-723`). The work up to 2026-08-08 was done on **7.2-rc6** (`7.2.0-rc6-frlprobe`), rebased onto **7.2 final** on 21 August (`7.2.0-frlprobe`), onto **7.2.2** on 29 August, and onto **7.2.3** on 6 September. The measurements below were taken on rc6 and no rebase has changed the result. Where an rc6 detail is load-bearing - a source line number, a measurement, a thing checked at the time - it is still named as rc6 on purpose.
+> **Kernel version.** The machine runs **Linux 7.2.3**, release string `7.2.3-frlprobe`, built from `/home/deck/kernel-frl/build72` (branch `frl-723`). The work up to 2026-08-08 was done on **7.2-rc6** (`7.2.0-rc6-frlprobe`), rebased onto **7.2 final** on 21 August (`7.2.0-frlprobe`), onto **7.2.2** on 29 August, onto **7.2.3** on 6 September, and onto **7.2.11** on 17 October (branch `frl-7211`, built and staged in `stage7211/`; installed only once the pending SteamOS update has been applied - see [Rebasing onto a new stable release](#rebasing-onto-a-new-stable-release)). The measurements below were taken on rc6 and no rebase has changed the result. Where an rc6 detail is load-bearing - a source line number, a measurement, a thing checked at the time - it is still named as rc6 on purpose.
 >
 > **It spent 2026-08-29 to 2026-09-06 running 7.2.0 without anyone noticing**, because the 7.2.2 build was never cached and a SteamOS update restored the tarball instead. That is what [Caching only what has booted](#caching-only-what-has-booted-2026-09-06) exists to stop.
 >
@@ -137,10 +137,10 @@ Every article says to boot with `amdgpu.dc_feature_mask=0x400`. That is wrong tw
 
 Reproducible from scratch. The whole thing took about two hours, most of it unattended compile time.
 
-Everything the kernel carries on top of stock mainline is in [patches/](patches/) as `git format-patch` output, with provenance for each. Applying them in order onto a clean `v7.2.2` reproduces the running kernel:
+Everything the kernel carries on top of stock mainline is in [patches/](patches/) as `git format-patch` output, with provenance for each. Applying them in order onto a clean `v7.2.11` reproduces the current build:
 
 ```bash
-git checkout -b frl-rebuild v7.2.2
+git checkout -b frl-rebuild v7.2.11
 git am /home/deck/git/steam-machine/hardware/kernel/patches/*.patch
 ```
 
@@ -512,6 +512,8 @@ Expect real work: `dc/dml2` was renamed to `dc/dml2_0` in 6.19, and there are ro
 
 ### 2. Or just wait for 7.2 final, then for Valve - DONE for 7.2, still waiting on Valve (L)
 
+**2026-10-17:** the SteamOS **3.9 Preview** (29 Aug) rebases Valve's kernel onto Linux 7.2, and press coverage reports preliminary HDMI 2.1 FRL in it. Stable is still 3.8.x on 6.16. When 3.9 reaches stable, run the `dcn401_hpo_frl_stream_encoder` check in [After a SteamOS update](#after-a-steamos-update), and test whether Valve enable FRL by default - if both hold, this kernel may be retired.
+
 7.2 final landed 17 Aug 2026 and this build rebased onto it on 21 August, then onto **7.2.2** on 29 August. Valve are still on 6.18, so a 7.2-based neptune kernel is likely months away, and they may well leave FRL disabled since upstream does. Nothing to wait for on the mainline side any more - see [Rebasing onto a new stable release](#rebasing-onto-a-new-stable-release).
 
 ### Rebasing onto a new stable release
@@ -557,6 +559,8 @@ git log --oneline v7.2.2..v7.2.3 -- drivers/gpu/drm/amd drivers/gpu/drm/drm_edid
 ```
 
 Empty for 7.2.3 (72 commits in the range, none in those paths), and all eight patches rebased clean.
+
+**7.2.3 → 7.2.11 (2026-10-17) was the first bump where that check was not empty**, and the first conflict. 7.2.y stable took nine of upstream's `hid-steam` cleanups, so `0008` - Valve's verbatim `hid-steam.c` - conflicted, and resolving it in Valve's favour would have quietly reverted all nine. Upstream had by then merged its own 2026 Steam Controller driver for 7.3, so `0008` became that file, taken from `v7.3-rc7`. `0001`-`0007` rebased clean. The same check also ran against `v7.3-rc7` to decide between the two bases: 7.3 carried `0007`/`0008` but none of `0001`-`0006`, so 7.2.11 it was. See [patches/](patches/README.md) for per-patch upstream status.
 
 **Before starting, read the changelogs rather than assuming the patches still apply.** For 7.2.1 and 7.2.2, grepping both for `amdgpu`, `drm/amd`, `hid-steam` and `mt76` returned nothing, so none of the eight patches could have been upstreamed or conflicted - and none were. 7.2.1 is 83 fixes (Bluetooth core, HID, NFC, io_uring, futex, filesystems); 7.2.2 is a single one, `inet: frags: strip GSO state from fragments before reassembly`, an unprivileged local panic in `skb_segment()`. Nothing display-, GPU- or shutdown-related in either, so **a stable bump was never going to fix the power-off hang** - the `mt7921e` blacklist and the shutdown VT switch are both still required.
 
