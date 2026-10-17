@@ -58,6 +58,22 @@ menuentry 'SteamOS -- 4K120 HDMI (mainline kernel, fallback initramfs)' --class 
 	initrd	/boot/amd-ucode.img /boot/frl/initramfs-linux-frlprobe-fallback.img
 }
 
+# Windows 11 on the Kingbank NVMe, chainloaded from its own ESP. Found by file
+# rather than by FAT serial so a Windows reinstall does not break it, and only
+# listed when found, so pulling the disk leaves no dead entry. Never the default.
+# chain.mod and fat.mod load from the rootfs /boot/grub/x86_64-efi, which ships
+# with every SteamOS image.
+insmod fat
+if search --no-floppy --file --set=winesp /EFI/Microsoft/Boot/bootmgfw.efi; then
+  menuentry 'Windows 11' --class windows --class os --id windows {
+	insmod part_gpt
+	insmod fat
+	insmod chain
+	search --no-floppy --file --set=root /EFI/Microsoft/Boot/bootmgfw.efi
+	chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+  }
+fi
+
 # Boot this by default, but only when GRUB has not been handed a one-shot
 # target. 00_header consumes `next_entry` into `default` and sets `boot_once`,
 # so honouring boot_once is the correct thing to do here.

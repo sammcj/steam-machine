@@ -41,10 +41,11 @@ subsystems() {
     done
 }
 
-# Not every subsystem has every mode -- system/btop and system/shell have no
-# --boot, because both live entirely in /home and cannot be lost to an A/B
-# update. Detected from the script itself so a subsystem that gains a mode later
-# is picked up with no change here.
+# Not every subsystem has every mode -- hardware/audio, system/btop,
+# system/portproton, system/shell and system/tmux have no --boot because they
+# live entirely in /home and cannot be lost to an A/B update, and hardware/sleep
+# is removed (--status/--uninstall only). Detected from the script itself so a
+# subsystem that gains a mode later is picked up with no change here.
 #
 # ONLY the case block, and only as a real arm (`--boot)` or `--boot|`). An
 # earlier version grepped the whole file and reported system/shell as having

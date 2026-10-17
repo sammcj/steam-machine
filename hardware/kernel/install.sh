@@ -261,11 +261,22 @@ kernel_installed() {
 # The UUID goes into a local first. Inlining $(rootfs_uuid) would run die() in a
 # subshell, so a failure to read it would leave `grep -q ""` -- which matches
 # anything, and would declare a stale-UUID custom.cfg valid.
-custom_cfg_installed() {
-    local cfg="$1" uuid
-    [[ -f $cfg ]] || return 1
+#
+# Compares the whole file against the rendered template, not just the UUID and
+# kernel line, so any template edit (e.g. the Windows entry) is also propagated
+# to the ESP by the next --boot, rather than only by a manual reinstall.
+render_custom_cfg() {
+    local uuid
     uuid="$(rootfs_uuid)"
-    grep -q "vmlinuz-linux-frlprobe" "$cfg" && grep -q "$uuid" "$cfg"
+    sed -e "s|@UUID@|$uuid|g" -e "s|@MENU_ID@|$MENU_ID|g" "$REPO_DIR/grub/custom.cfg.in"
+}
+
+custom_cfg_installed() {
+    local cfg="$1" rendered
+    [[ -f $cfg ]] || return 1
+    rendered="$(render_custom_cfg)" || return 1
+    grep -q "vmlinuz-linux-frlprobe" <<<"$rendered" || return 1
+    [[ "$(cat "$cfg")" == "$rendered" ]]
 }
 
 # --- SteamOS read-only rootfs -------------------------------------------------
@@ -600,8 +611,7 @@ install_grub_entry() {
     cfg="$efi/custom.cfg"
 
     log "writing $cfg (rootfs UUID $uuid)"
-    sed -e "s|@UUID@|$uuid|g" -e "s|@MENU_ID@|$MENU_ID|g" \
-        "$REPO_DIR/grub/custom.cfg.in" > "$cfg.new"
+    render_custom_cfg > "$cfg.new"
     chmod 700 "$cfg.new"
     mv "$cfg.new" "$cfg"
 
@@ -835,7 +845,7 @@ do_status() {
     echo "grub custom.cfg    : $( [[ $efi == '?' ]] && echo '? -- ESP is 0700 root (run as root)' \
         || { custom_cfg_installed "$efi/custom.cfg" 2>/dev/null \
         && echo "yes ($efi/custom.cfg)" \
-        || { [[ -f "$efi/custom.cfg" ]] && echo 'STALE -- wrong UUID or no kernel line' || echo NO; }; })"
+        || { [[ -f "$efi/custom.cfg" ]] && echo 'STALE -- differs from template (wrong UUID or edited template)' || echo NO; }; })"
     echo "boot service       : $(systemctl is-enabled steam-machine-kernel.service 2>/dev/null || echo NO)"
     echo "confirm timer      : $(systemctl is-enabled "$CONFIRM_TIMER" 2>/dev/null || echo 'NO -- caching is manual')"
     # The build the cache holds, next to the build that is running. These are
