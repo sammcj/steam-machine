@@ -94,6 +94,10 @@ sudo systemctl stop rustdesk
 
 Nothing is uninstalled either way. The binary, the config, the units and the cached package all stay put, so re-enabling is instant and `--password` does not need doing again. Both states survive an A/B update: the user unit and its `.wants` symlink live under `/home`, and "off" is simply the absence of that symlink.
 
+### Upgrading
+
+Bump `VERSION` and `SHA256` in `install.sh`, then cache the package without touching the running service. Either run `./install.sh` (restarts RustDesk, so not from a RustDesk session), or download the release asset into `~/.cache/steam-machine-rustdesk/` by hand. `--boot` compares a version stamp in `/usr/share/rustdesk` with `VERSION` and extracts the new package on the next service start (next Desktop Mode entry, or `sudo systemctl restart rustdesk`).
+
 ## What is installed
 
 | Path | Survives A/B update? |

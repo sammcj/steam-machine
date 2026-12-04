@@ -1,16 +1,22 @@
 # Kernel patches
 
-Everything this machine's kernel carries on top of stock mainline, as `git format-patch` output. Applied in numeric order onto a clean `v7.2.11` tree they reproduce the current build exactly (verified 2026-10-17 by `git am` into a fresh worktree and diffing against branch `frl-7211`).
+Everything this machine's kernel carries on top of stock mainline, as `git format-patch` output.
+
+**Since 2026-12-04 (7.4 base) only `0001` is carried.** 7.4 merged everything else: `0002` as `6675c4642b9a`, `0003` `1f47aaf3ff0d`, `0004` `fa3389c71379`, `0005` `8b607d6f54b0`, `0006` `482b6542a862`, `0007`/`0008` since 7.3 (`0a80b4e8ec6a`). 7.4 also enables FRL by default (`5fd3b60d9b80`). The 7.2 series is kept in [archive-7.2/](archive-7.2/) for reproducing older builds.
 
 ```bash
 cd /home/deck/kernel-frl/build72
-git checkout -b frl-rebuild v7.2.11
-git am /home/deck/git/steam-machine/hardware/kernel/patches/*.patch
+git worktree add -b frl-74rc5 ../build74 v7.4-rc5
+cd ../build74 && git am /home/deck/git/steam-machine/hardware/kernel/patches/0001-*.patch
 ```
 
-All eight applied to `v7.2.2` with no fuzz and no conflicts on 2026-08-29, and rebased clean onto `v7.2.3` on 2026-09-02. On 2026-10-17 (7.2.3 to 7.2.11) `0001`-`0007` rebased clean and `0008` was replaced, see below. Verified against the 7.2.1, 7.2.2 and 7.2.3 changelogs beforehand: none of them touches `drivers/gpu/drm/amd`, `drivers/hid/hid-steam.c` or `hid-ids.h`, so nothing here was upstreamed or superseded. `0006` in particular was expected to land via AMD's "DC Patches Aug 10 2026" series and has not reached 7.2.x stable; keep carrying it.
+**Known bug in the archived `0003`** (v1 of the series): it builds the FRL VTEM into `vrr_infopacket`, which DC sends in the SPD slot, so no real VTEM went out on 7.2.x builds. Upstream fixed it in `123e9515f7e0`; possible symptom was a brief blank as VRR toggles.
 
-Tags earlier than `v7.2` are still reachable if you need to reproduce an older result; `v7.2-rc6` was the tree everything up to 2026-08-08 was measured on.
+**7.3.7 alternative** (not used): `0001` plus upstream cherry-picks of the series and its fixes applies to v7.3.7; exported in `/home/deck/kernel-frl/newseries-737/`, worktree `build737`. The old v1 `0003` does not apply to 7.3 (freesync code moved to `amdgpu_dm_freesync.c`).
+
+## History (7.2 series)
+
+Applied in numeric order onto a clean `v7.2.11` tree the archived series reproduces branch `frl-7211` (verified 2026-10-17).
 
 | Patch | Origin | Why it is here |
 |---|---|---|

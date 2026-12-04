@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Bazzite VM
+Comment=Boot the Bazzite drive in a VM (text console) for updates and setup
+Exec=/home/deck/git/steam-machine/system/bazzite-vm/run.sh
+Icon=computer
+Terminal=true
+Categories=System;

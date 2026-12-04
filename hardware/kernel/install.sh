@@ -53,7 +53,7 @@ _l=$(_lib) && source "$_l" && source "${_l%/*}/rootfs.sh"
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CACHE_DIR="${FRL_KERNEL_CACHE:-/home/deck/.cache/frl-kernel}"
-BUILD_TREE="${FRL_BUILD_TREE:-/home/deck/kernel-frl/build72}"
+BUILD_TREE="${FRL_BUILD_TREE:-/home/deck/kernel-frl/build74}"
 
 KVER_FILE="$CACHE_DIR/kver"
 # Serialises the paths that mutate the installed kernel against the one that

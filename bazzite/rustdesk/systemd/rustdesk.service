@@ -1,0 +1,33 @@
+[Unit]
+Description=RustDesk (LAN-only unattended remote desktop)
+Documentation=https://github.com/rustdesk/rustdesk
+# Bazzite port of system/rustdesk/systemd/rustdesk.service. Replaces the copy
+# the official RPM's %post drops at this path; a locally modified /etc file
+# wins ostree's 3-way /etc merge on every upgrade.
+Requires=network.target
+Wants=network-online.target
+After=systemd-user-sessions.service NetworkManager.service network-online.target firewalld.service
+
+# No [Install], deliberately: this must never start at boot (Game Mode). It is
+# started by the user unit rustdesk-desktop-mode.service, wanted by
+# plasma-workspace.target, and stopped with it.
+
+[Service]
+Type=simple
+# Helpers live under /usr/local/libexec, not /var/home: SELinux denies systemd
+# executing user_home_t files.
+ExecCondition=/usr/local/libexec/steam-machine-rustdesk/rustdesk-in-desktop-mode
+# Re-derives the LAN subnets into RustDesk's whitelist and the firewalld rules.
+ExecStartPre=/usr/local/libexec/steam-machine-rustdesk/install.sh --prestart
+ExecStart=/usr/bin/rustdesk --service
+ExecStop=pkill -f "rustdesk --"
+PIDFile=/run/rustdesk.pid
+KillMode=mixed
+Restart=on-failure
+RestartSec=10s
+# ExecStartPre waits up to 45 s for LAN addresses. Failing is fine, hanging is not.
+TimeoutStartSec=120
+TimeoutStopSec=30
+User=root
+LimitNOFILE=100000
+Environment="PULSE_LATENCY_MSEC=60" "PIPEWIRE_LATENCY=1024/48000"

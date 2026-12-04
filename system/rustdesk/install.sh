@@ -50,13 +50,13 @@ _l=$(_lib) && source "$_l" && source "${_l%/*}/rootfs.sh"
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-VERSION="1.4.9"
+VERSION="1.5.3"
 PKG="rustdesk-${VERSION}-0-x86_64.pkg.tar.zst"
 URL="https://github.com/rustdesk/rustdesk/releases/download/${VERSION}/${PKG}"
-# Recorded from the release asset on 2026-08-03. Verified on every install and
+# Recorded from the release asset on 2026-12-04. Verified on every install and
 # every boot restore -- the cache lives in a writable home directory, so
 # checking it is not paranoia about GitHub but about the local copy.
-SHA256="679760e1a1f1b930529069edfaec219afa16b5efe44c1bc593cede0e65576c11"
+SHA256="e880bc2c3dfb5e22a4a9418945fbe963453f7579bc5692237f24cb59eb1a278f"
 
 CACHE_DIR="${RUSTDESK_CACHE:-/home/deck/.cache/steam-machine-rustdesk}"
 PKG_PATH="$CACHE_DIR/$PKG"
@@ -290,6 +290,11 @@ fetch_pkg() {
 
 installed_ok() { [[ -x "$SHARE/rustdesk" && -e "$BIN" ]]; }
 
+# Version stamp written after each extract. Lets --boot notice a VERSION bump and upgrade on the next service start, so bumping VERSION never needs a restart of a live remote session. Lives under /usr, so it is wiped with the install it describes.
+STAMP="$SHARE/.steam-machine-version"
+installed_version() { cat "$STAMP" 2>/dev/null || echo unknown; }
+installed_current() { installed_ok && [[ "$(installed_version)" == "$VERSION" ]]; }
+
 # Extract straight out of the tarball rather than going through pacman. pacman
 # would record rustdesk in a database that lives outside the A/B image, so after
 # an update it would claim the package is installed while /usr had been wiped --
@@ -300,6 +305,7 @@ extract_pkg() {
         --exclude='.MTREE' --exclude='.PKGINFO' \
         || die "extraction failed"
     [[ -x "$SHARE/rustdesk" ]] || die "extraction produced no $SHARE/rustdesk"
+    printf '%s\n' "$VERSION" > "$STAMP"
 
     # The package ships its .desktop files to /usr/share/rustdesk/files/ and
     # relies on .INSTALL's post_install() to copy them into
@@ -518,8 +524,8 @@ do_boot() {
     ensure_etc_config || systemctl daemon-reload || true
     ensure_user_unit
 
-    if ! installed_ok; then
-        warn "/usr/share/rustdesk is missing -- restoring from cache"
+    if ! installed_current; then
+        warn "/usr/share/rustdesk is missing or not $VERSION ($(installed_version)) -- installing from cache"
         fetch_pkg
         unlock_rootfs
         extract_pkg
@@ -530,7 +536,8 @@ do_boot() {
 
 do_status() {
     echo -n "binary:                 "
-    if installed_ok; then echo "$($SHARE/rustdesk --version 2>/dev/null || echo '?') at $SHARE"
+    if installed_current; then echo "$($SHARE/rustdesk --version 2>/dev/null || echo '?') at $SHARE"
+    elif installed_ok; then echo "$(installed_version) at $SHARE -- $VERSION installs on next service start"
     else echo "NOT installed"; fi
 
     echo -n "desktop entry:          "

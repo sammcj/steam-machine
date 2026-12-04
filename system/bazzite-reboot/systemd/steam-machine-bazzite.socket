@@ -1,0 +1,17 @@
+# Reboot-to-Bazzite trigger. Connecting to this socket starts one instance of
+# steam-machine-bazzite@.service as root, which sets the firmware's one-shot
+# BootNext to Bazzite's shim entry and reboots. Only `deck` can connect.
+# Same design as system/windows-reboot (see its README).
+[Unit]
+Description=Reboot-to-Bazzite trigger socket (steam-machine)
+
+[Socket]
+ListenStream=/run/steam-machine-bazzite.sock
+SocketUser=deck
+SocketGroup=deck
+SocketMode=0600
+Accept=yes
+MaxConnections=1
+
+[Install]
+WantedBy=sockets.target

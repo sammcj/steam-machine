@@ -39,12 +39,12 @@ Each directory has a README with usage, what is installed, how it persists, and 
 | [coolercontrol](hardware/coolercontrol/) | working, off by default          | Temp, fan and power dashboard on port 11987                             |
 | [display](hardware/display/)             | working                          | "No signal" redetect fix and Wayland session shim; old converter path kept as fallback |
 | [gpu](hardware/gpu/)                     | working                          | LACT overdrive kept alive across updates                                |
-| [kernel](hardware/kernel/)               | working                          | Mainline 7.2.3 with HDMI 2.1 FRL: native 4K120, VRR, default boot entry |
+| [kernel](hardware/kernel/)               | working                          | Mainline 7.4-rc5 with HDMI 2.1 FRL: native 4K120, VRR, default boot entry |
 | [network](hardware/network/)             | working                          | Wake-on-LAN on the onboard r8169                                        |
 | [rgb](hardware/rgb/)                     | working                          | Motherboard, DIMM and GPU strip RGB blanked via OpenRGB                 |
 | [sensors](hardware/sensors/)             | working                          | `it87`, `drivetemp`, SMBus unblocked, DIMM temps                        |
 | [sleep](hardware/sleep/)                 | removed                          | Post-mortem of the SSH keepawake inhibitor                              |
-| [storage](hardware/storage/)             | working                          | BTRFS RAID1 game library on the two MX500s                              |
+| [storage](hardware/storage/)             | retired                          | MX500s moved to Windows Storage Spaces mirror (2026-12-04)              |
 | [usb](hardware/usb/)                     | working                          | USB topology and the runtime-PM outage fix                              |
 
 | system/                                  | Status                         | What                                               |
@@ -59,17 +59,19 @@ Each directory has a README with usage, what is installed, how it persists, and 
 | [ssh](system/ssh/)                       | working                        | sshd policy pinned, keepalives on                  |
 | [sudo](system/sudo/)                     | working                        | sudo password caching without a tty                |
 | [tmux](system/tmux/)                     | working                        | tmux server that survives SSH disconnect           |
+| [bazzite/](bazzite/)                     | runs inside Bazzite            | Bazzite-side config: RustDesk port, CoolerControl COPR, notes |
+| [bazzite-vm](system/bazzite-vm/)         | working (text console)         | Boot the Bazzite NVMe in QEMU from SteamOS for updates and setup |
+| [bazzite-reboot](system/bazzite-reboot/) | working (reboot untested)      | One-click reboot to Bazzite; how to share the SteamOS game library with it |
 | [windows-reboot](system/windows-reboot/) | working                        | One-click reboot to Windows from Desktop and Steam |
 
 ## Status
 
 ### Working
 
-- **Native 4K120 over HDMI** (2026-08-06): 3840x2160 @ 120 Hz, RGB 4:4:4, 12 bpc, HDR10, VRR 40-120 Hz, on mainline 7.2.3 with HDMI 2.1 FRL. Default boot entry, survives updates. [hardware/kernel](hardware/kernel/)
+- **Native 4K120 over HDMI** (2026-08-06): 3840x2160 @ 120 Hz, RGB 4:4:4, 12 bpc, HDR10, VRR 40-120 Hz, on mainline 7.4-rc5 with HDMI 2.1 FRL. Default boot entry, survives updates. [hardware/kernel](hardware/kernel/)
 - **"No signal" when the TV is switched on after the machine**: a modeset or resume while the TV is off leaves the port unable to recover on its own. Fixed by a forced replug on Shift+Esc and on resume. [hardware/display](hardware/display/)
 - **Onboard Bluetooth**: `hci0`, BlueZ default controller, survives updates. The USB dongle stays in as fallback. [hardware/bluetooth](hardware/bluetooth/)
 - **Hardware sensors**: fan RPM, Vcore, VRM temp, SATA temps, DDR5 DIMM temps, all labels verified by correlation. [hardware/sensors](hardware/sensors/)
-- **Secondary game library**: BTRFS RAID1 at `/home/deck/SATA`. One manual step left: register it as a Steam library with Steam closed. [hardware/storage](hardware/storage/)
 - **CoolerControl**: LAN-reachable read/write daemon, so off by default; `coolercontrol on|off`. [hardware/coolercontrol](hardware/coolercontrol/)
 - **GPU overdrive (LACT) persistent**: its modprobe conf was being deleted by every update. [hardware/gpu](hardware/gpu/)
 - **RGB off and staying off**: board, DIMMs and the GPU shroud strip (via the XFX sync cable on a board ARGB header) blanked via OpenRGB Static. [hardware/rgb](hardware/rgb/)

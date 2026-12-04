@@ -1,0 +1,21 @@
+# Started by steam-machine-bazzite.socket, never at boot. Sets UEFI BootNext to
+# Bazzite's boot entry, then reboots. BootNext is consumed by the firmware on
+# the next boot, so every boot after Bazzite lands on SteamOS again.
+#
+# Logic is inline and root-owned on purpose: it must not exec anything deck can
+# edit (the repo is deck-owned).
+[Unit]
+Description=Set UEFI BootNext to Bazzite and reboot (steam-machine)
+
+[Service]
+Type=oneshot
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+TimeoutStartSec=30
+# Bazzite's firmware entry is labelled "Fedora", which any Fedora-family
+# install would also use. So the entry is found by location instead: the disk
+# holding the filesystem labelled "bazzite" -> that disk's ESP PARTUUID -> the
+# shimx64.efi entry on that ESP. Survives a Bazzite reinstall (new GUID).
+# `$$` and no backslashes: systemd expands `$` and C escapes before sh sees it.
+ExecStart=/bin/sh -euc 'd=$$(/usr/bin/lsblk -nrpo PKNAME,LABEL | while read -r p l; do if [ "$$l" = bazzite ]; then echo "$$p"; break; fi; done); [ -n "$$d" ] || { echo "ERROR no bazzite filesystem found"; exit 1; }; g=$$(/usr/bin/lsblk -nro PARTUUID,PARTTYPE "$$d" | while read -r u t; do if [ "$$t" = c12a7328-f81f-11d2-ba4b-00a0c93ec93b ]; then echo "$$u"; break; fi; done); [ -n "$$g" ] || { echo "ERROR no ESP on $$d"; exit 1; }; n=$$(/usr/bin/efibootmgr | grep -iF "$$g" | grep -i -m1 shimx64 | cut -c5-8); [ -n "$$n" ] || { echo "ERROR no boot entry for ESP $$g"; exit 1; }; /usr/bin/efibootmgr --bootnext "$$n" >/dev/null; /usr/bin/efibootmgr | grep -qx "BootNext: $$n" || { echo "ERROR BootNext not set"; exit 1; }; echo "OK Boot$$n"; /usr/bin/systemctl --no-block reboot'

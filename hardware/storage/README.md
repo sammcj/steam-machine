@@ -1,6 +1,6 @@
 # Secondary game library - BTRFS RAID1
 
-Status: mounted and surviving remount, with one manual step remaining - see [Registering with Steam](#registering-with-steam).
+Status: **retired 2026-12-04.** Both MX500s were repartitioned in Windows as a Storage Spaces mirror. `install.sh --uninstall` was run and the stale BTRFS primary superblock magic (8 bytes at `0x10040`, inside the Microsoft reserved partition) was wiped on both disks with `wipefs -o 0x10040`. Without that wipe, `99-holo-automount.rules` mounts the dead BTRFS at `/run/media/deck/SATA` on boot and can write into the Windows array. Note `umount` on the host does not release mounts held in Steam's pressure-vessel or distrobox namespaces; quit those first.
 
 ```bash
 SUDO_ASKPASS=/usr/bin/ksshaskpass sudo -A ./install.sh              # full setup

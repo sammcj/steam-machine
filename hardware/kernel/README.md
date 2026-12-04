@@ -1,6 +1,6 @@
 # Kernel - HDMI 2.1 FRL for 4K120 and VRR on the native HDMI port
 
-Working, persistent across SteamOS updates, and the default boot entry. Running `7.2.3-frlprobe`; `7.2.11-frlprobe` built and staged, not yet installed. 4K120 RGB 4:4:4 12 bpc HDR10 with 40-120 Hz VRR over the GPU's native HDMI port since 2026-08-06.
+Working, persistent across SteamOS updates, and the default boot entry. `7.4.0-rc5-frlprobe` installed 2026-12-04 (one patch, `0001`); previously `7.2.3-frlprobe`. 4K120 RGB 4:4:4 12 bpc HDR10 with 40-120 Hz VRR over the GPU's native HDMI port since 2026-08-06.
 
 ```bash
 sudo ./install.sh --install-build  # install a freshly built kernel from the build tree
@@ -67,9 +67,13 @@ VRR and ALLM (since 2026-08-06): `vrr_capable 1`, the timing generator armed acr
 | 2026-08-21 | `7.2.0-frlprobe` | 7.2 final was released 17 Aug |
 | 2026-08-29 | `7.2.2-frlprobe` | branch `frl-722` |
 | 2026-09-06 | `7.2.3-frlprobe` | 7.2.3 released 2 Sep; branch `frl-723`, build `#12`, current |
-| 2026-10-17 | `7.2.11-frlprobe` | branch `frl-7211`, staged in `stage7211/`; built ahead of a SteamOS update, not yet installed |
+| 2026-10-17 | `7.2.11-frlprobe` | branch `frl-7211`, staged in `stage7211/`; never installed |
+| 2026-12-04 | `7.4.0-rc5-frlprobe` | branch `frl-74rc5` in worktree `build74`; `0001` only, since 7.4 merged `0002`-`0008` and enables FRL by default. Rebase to 7.4 final when released |
 
-Built from `/home/deck/kernel-frl/build72`. Where an rc6 detail matters (a source line number, a measurement, a thing checked at the time) it is still named as rc6 on purpose. Valve's stable kernel is still 6.16 (SteamOS 3.8.x). The **SteamOS 3.9 Preview** (29 Aug) rebases onto Linux 7.2 and is reported to carry preliminary HDMI FRL; once 3.9 reaches stable, run the `dcn401_hpo_frl_stream_encoder` check under [After a SteamOS update](#after-a-steamos-update) and test whether FRL is on by default. If so, this kernel may be retired.
+Built from `/home/deck/kernel-frl/build74` (a worktree of `build72`; `install.sh` defaults `FRL_BUILD_TREE` to it). Where an rc6 detail matters (a source line number, a measurement, a thing checked at the time) it is still named as rc6 on purpose. Valve kernel status, checked 2026-12-04 against the source packages:
+
+- **SteamOS 3.9.7 beta, `7.2.15-valve1nofrl`: not a replacement.** Valve shipped a squashed full HDMI 2.1 series in `7.2.15-valve1` and reverted it hours later (`99c0a7a3cda1`, no reason given). FRL code is mainline's, default-off; VRR only on TMDS, no `0006`, ALLM only via the `allm_mode` property (default disabled). HDR colour props and the 2026 Steam Controller are present.
+- **SteamOS 3.10 preview / main, `7.3.1-valve2`+ and `7.3.5-valve1`: everything on paper.** Same series re-squashed (`b22de1539712`), FRL on by default (mask 0x402), `0006` present. ALLM only while VRR is active. Untested here. Re-test the stock kernel once 3.10 reaches beta; if VRR at 4K120 survives a TV off/on, retire this kernel.
 
 ## Warning
 
@@ -86,13 +90,13 @@ Built from `/home/deck/kernel-frl/build72`. Where an rc6 detail matters (a sourc
 **Before you start:** clone this repo somewhere permanent under `/home` and leave it there. `install.sh` registers a systemd unit pointing at an absolute path into it, and that unit is what puts the kernel back after a SteamOS update. Moving the repo later means re-running `--install`. All commands are run from `hardware/kernel/` in this repo.
 
 1. **Get the sources.** Valve's kernel source package (for its config), plus the stable tag fetched into the same git repo from the stable remote, not `torvalds`. See [Building](#building).
-2. **Apply the patches**, all eight in order from [patches/](patches/README.md):
+2. **Apply the patch** from [patches/](patches/README.md) (on 7.4 only `0001` is needed; the 7.2 series is in `patches/archive-7.2/`):
    ```bash
    cd /home/deck/kernel-frl/build72
-   git checkout -b frl v7.2.3
-   git am /home/deck/git/steam-machine/hardware/kernel/patches/*.patch
+   git worktree add -b frl-74rc5 ../build74 v7.4-rc5
+   cd ../build74 && git am /home/deck/git/steam-machine/hardware/kernel/patches/*.patch
    ```
-   `0001` keeps gamescope's HDR offload working on a non-Valve kernel; take it regardless. `0002`-`0005` are AMD's unmerged VRR/ALLM series; skip them and you get 120 Hz without VRR. `0006` keeps the FRL cap across a hotplug. `0007`-`0008` are Valve's 2026 Steam Controller support.
+   `0001` keeps gamescope's HDR offload working on a non-Valve kernel.
 3. **Build it** in a container. The rootfs is read-only and has no `bc`/`flex`/`bison`. Seed the config from Valve's so you keep what SteamOS depends on. About 25 minutes on a 9800X3D.
    ```bash
    cd /home/deck/kernel-frl

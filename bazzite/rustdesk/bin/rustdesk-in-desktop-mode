@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Exit 0 only while a Plasma (Desktop Mode) session is active on seat0.
+#
+# rustdesk.service's ExecCondition. A failing ExecCondition marks the unit
+# skipped, not failed, so it does not trip Restart=on-failure.
+#
+# Fail-closed, unlike the SteamOS version (system/rustdesk/bin/): on Bazzite
+# the official RPM's %post runs `systemctl enable rustdesk`, so a boot-time
+# start is a real possibility, and at that moment seat0 has no session yet.
+# Allowing "unknown" through would start RustDesk into Game Mode, where it
+# burns ~80% of a core probing for a session it cannot capture (measured on
+# SteamOS 2026-08-14; see system/rustdesk/bin/rustdesk-in-desktop-mode).
+set -uo pipefail
+
+session="$(loginctl show-seat seat0 -p ActiveSession --value 2>/dev/null)" || exit 1
+[[ -n $session ]] || exit 1
+desktop="$(loginctl show-session "$session" -p Desktop --value 2>/dev/null)" || exit 1
+[[ $desktop == KDE ]]

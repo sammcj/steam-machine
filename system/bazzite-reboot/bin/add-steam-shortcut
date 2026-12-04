@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Add (or update) the "Reboot to Bazzite" non-Steam shortcut in shortcuts.vdf.
+
+Reuses system/windows-reboot/bin/add-steam-shortcut (VDF reader/writer, backup,
+Steam-running check) with the name and target swapped. Steam must be closed.
+
+    add-steam-shortcut [path/to/shortcuts.vdf ...]   default: every userdata dir
+"""
+import importlib.machinery
+import importlib.util
+import os
+import sys
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+SRC = os.path.join(HERE, "..", "..", "windows-reboot", "bin", "add-steam-shortcut")
+
+loader = importlib.machinery.SourceFileLoader("winshortcut", SRC)
+spec = importlib.util.spec_from_loader("winshortcut", loader)
+mod = importlib.util.module_from_spec(spec)
+loader.exec_module(mod)
+
+mod.NAME = "Reboot to Bazzite"
+mod.HERE = HERE
+mod.EXE = os.path.join(HERE, "reboot-to-bazzite")
+
+if __name__ == "__main__":
+    mod.main(sys.argv[1:])

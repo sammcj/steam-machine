@@ -1,0 +1,16 @@
+// Let the desktop user start and stop rustdesk.service without authenticating.
+// Same rule as system/rustdesk (see its comments), for Bazzite's user. The
+// Desktop-Mode user unit calls `systemctl start rustdesk.service`, which polkit
+// treats as auth_admin_keep even for an active session.
+// Scope: one unit, one user, three verbs.
+polkit.addRule(function (action, subject) {
+    if (action.id === "org.freedesktop.systemd1.manage-units" &&
+        subject.user === "@USER@") {
+        var unit = action.lookup("unit");
+        var verb = action.lookup("verb");
+        if (unit === "rustdesk.service" &&
+            (verb === "start" || verb === "stop" || verb === "restart")) {
+            return polkit.Result.YES;
+        }
+    }
+});

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Reboot to Bazzite
+Comment=Boot Bazzite once, then back to SteamOS
+Exec=/home/deck/git/steam-machine/system/bazzite-reboot/bin/reboot-to-bazzite
+Icon=system-reboot
+Terminal=false
+Categories=System;

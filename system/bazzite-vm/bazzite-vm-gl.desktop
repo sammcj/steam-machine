@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Bazzite VM (desktop)
+Comment=Boot the Bazzite drive in a VM with 3D graphics, for a graphical session
+Exec=env GL=1 /home/deck/git/steam-machine/system/bazzite-vm/run.sh
+Icon=computer
+Terminal=true
+Categories=System;
