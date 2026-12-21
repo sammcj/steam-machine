@@ -104,6 +104,7 @@ Bump `VERSION` and `SHA256` in `install.sh`, then cache the package without touc
 |---|---|
 | `/home/deck/.cache/steam-machine-rustdesk/*.pkg.tar.zst` | yes |
 | `/usr/bin/rustdesk`, `/usr/share/rustdesk` | no, restored by `--boot` |
+| `/usr/lib/libayatana-appindicator3.so*` (tray library, from the cached Arch package) | no, restored by `--boot` |
 | `/etc/systemd/system/rustdesk.service` | yes, default keep list |
 | `/etc/polkit-1/rules.d/60-steam-machine-rustdesk.rules` | only via the keep entry |
 | `/etc/atomic-update.conf.d/steam-machine-rustdesk.conf` | yes, preserves itself |
@@ -121,6 +122,7 @@ The polkit rule is in `/etc/polkit-1/rules.d`, which is not on the default keep 
 
 ## Traps
 
+- **The tray needs `libayatana-appindicator3.so.1`, which SteamOS does not ship.** The package declares the dependency but the tarball extract never installs it, so every `rustdesk --tray` panicked in `libappindicator-sys` (*"Failed to load ayatana-appindicator3 or appindicator3 dynamic library"*): a DrKonqi crash dialog on each entry to Desktop Mode and no tray icon. The server was unaffected. `install.sh` now restores the library from Arch's `libayatana-appindicator` 0.6.1, whose only dependencies SteamOS already has. A failure there is logged and skipped, never fatal to the service.
 - **Do not use `stop-service = "Y"` as the off switch.** It is not a "pause the rendezvous registration" flag. `direct_server()` reads the same value, so it takes the direct-IP listener down with it, and it runs `systemctl disable rustdesk` on the next start. Use `systemctl` and leave the config alone.
 - **Stop the service before editing `RustDesk2.toml`.** Root's copy wins at `--server` startup and propagates downward via the sync loop, so editing it live is racing that loop.
 - **Losing the polkit rule is hard to read.** The service just never starts in Desktop Mode, and `systemctl status rustdesk` reports a healthy inactive unit with nothing wrong in its journal, because the refusal happens in the user manager.

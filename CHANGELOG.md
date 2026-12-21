@@ -4,6 +4,8 @@
 
 ## 2026-12-04
 
+- **`system/rustdesk`: tray crash fixed.** `rustdesk --tray` panicked on every Desktop Mode entry (DrKonqi dialog, no icon) because SteamOS lacks `libayatana-appindicator3.so.1`. `install.sh` now caches Arch's `libayatana-appindicator` 0.6.1 (SHA256 pinned, signature verified) and restores just the `.so` into `/usr/lib` from `--boot`, skipping it if the system already has one. Non-fatal on failure. Verified: tray runs, no crash, server listening on 21118.
+- **`system/bazzite-reboot`: Steam library entry "Reboot to Bazzite" added** via `bin/add-steam-shortcut` (Desktop shortcut was already installed).
 - **New `bazzite/` (runs inside Bazzite) with `bazzite/rustdesk/`: SteamOS RustDesk setup ported.** Official RPM layered via rpm-ostree (SHA256 pinned); helpers in `/usr/local/libexec` for SELinux; fail-closed Desktop Mode gate (RPM `%post` enables a boot-time start); interface/zone/user derived at run time; `TimeoutStartSec=120`. Verified in the VM: no boot-time start, starts under Plasma with whitelist + 4 firewall rules and listens on 21118, stays stopped in text mode, no AVC denials. Password and real connection pending a real boot.
 - **Bazzite: CoolerControl moved from Terra to upstream COPR `codifryed/CoolerControl`.** The F45 image disables Terra via `/etc/dnf/repos.override.d/99-config_manager.repo`, which left layered `coolercontrol` unresolvable and blocked every `rpm-ostree install` (and the next update). Bazzite updated to `testing-45.20261203.2`; sshd enabled with SteamOS `deck`'s key.
 - **`bazzite-vm`: `GL=1` graphical mode** (shortcut "Bazzite VM (desktop)"): normal boot with `virtio-vga-gl` via the Virt-Manager Flatpak's QEMU extension (Homebrew QEMU lacks virgl); Plasma desktop verified. Preferred mode 1920x1080.

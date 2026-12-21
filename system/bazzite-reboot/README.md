@@ -36,7 +36,9 @@ This keeps working if Bazzite is reinstalled and the GUIDs change. It's currentl
 - A dry run of the service logic resolved `Boot0003`, and printed `ERROR` when no `bazzite` filesystem was found.
 - `efibootmgr -n 0003` was accepted, then cleared with `-N`.
 
-Not yet tested: a real reboot via the shortcut, and `bin/add-steam-shortcut`.
+`bin/add-steam-shortcut` added the Steam library entry (run as `deck`, with Steam closed via `steam -shutdown`).
+
+Not yet tested: a real reboot via the shortcut.
 
 ## Not done yet: Bazzite → SteamOS
 

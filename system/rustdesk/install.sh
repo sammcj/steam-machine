@@ -61,6 +61,24 @@ SHA256="e880bc2c3dfb5e22a4a9418945fbe963453f7579bc5692237f24cb59eb1a278f"
 CACHE_DIR="${RUSTDESK_CACHE:-/home/deck/.cache/steam-machine-rustdesk}"
 PKG_PATH="$CACHE_DIR/$PKG"
 
+# The tray library. The package depends on libappindicator-gtk3 but SteamOS
+# ships neither it nor libayatana-appindicator, so every `rustdesk --tray` (the
+# service spawns one, and so does the autostart entry) panicked in
+# libappindicator-sys with "Failed to load ayatana-appindicator3 or
+# appindicator3 dynamic library" -- a DrKonqi crash dialog on every entry to
+# Desktop Mode, and no tray icon. Seen on 1.4.9 and 1.5.3 alike.
+#
+# 0.6.x needs only gtk3, glib2 and libdbusmenu-{glib,gtk3}, all of which SteamOS
+# has. Only the shared object is extracted, into /usr/lib (wiped by updates like
+# the rest, restored by --boot), and only when the system has no copy of its
+# own -- if SteamOS ever ships it, theirs wins and this does nothing.
+# Signature checked against the Arch keyring (pacman-key --verify) on 2026-12-04.
+TRAY_PKG="libayatana-appindicator-0.6.1-1-x86_64.pkg.tar.zst"
+TRAY_URL="https://archive.archlinux.org/packages/l/libayatana-appindicator/${TRAY_PKG}"
+TRAY_SHA256="b903f60cb7e954c95f53850d41ca5c6d11beeb8650d187d7ea75751b0551c217"
+TRAY_PKG_PATH="$CACHE_DIR/$TRAY_PKG"
+TRAY_SONAME="/usr/lib/libayatana-appindicator3.so.1"
+
 IFACE="${RUSTDESK_IFACE:-enp9s0}"
 PORT="21118"
 
@@ -288,6 +306,32 @@ fetch_pkg() {
     log "cached and verified $PKG_PATH"
 }
 
+verify_tray_pkg() { [[ -f "$TRAY_PKG_PATH" ]] && echo "$TRAY_SHA256  $TRAY_PKG_PATH" | sha256sum -c --status; }
+
+fetch_tray_pkg() {
+    verify_tray_pkg && return 0
+    mkdir -p "$CACHE_DIR"
+    log "downloading $TRAY_PKG"
+    curl -fsSL -o "$TRAY_PKG_PATH.part" "$TRAY_URL" || die "download failed"
+    mv "$TRAY_PKG_PATH.part" "$TRAY_PKG_PATH"
+    verify_tray_pkg || die "checksum mismatch on $TRAY_PKG -- refusing to install"
+    chown -R deck:deck "$CACHE_DIR" 2>/dev/null || true
+}
+
+tray_lib_ok() { [[ -e "$TRAY_SONAME" ]]; }
+
+# Needs the rootfs unlocked. The three entries are the real file and its two
+# symlinks; nothing else in the package (headers, docs, typelib) is wanted.
+extract_tray_lib() {
+    log "installing the tray library to /usr/lib from $TRAY_PKG"
+    tar --zstd -xf "$TRAY_PKG_PATH" -C / \
+        usr/lib/libayatana-appindicator3.so.1.0.0 \
+        usr/lib/libayatana-appindicator3.so.1 \
+        usr/lib/libayatana-appindicator3.so \
+        || die "extraction of $TRAY_PKG failed"
+    ldconfig 2>/dev/null || true
+}
+
 installed_ok() { [[ -x "$SHARE/rustdesk" && -e "$BIN" ]]; }
 
 # Version stamp written after each extract. Lets --boot notice a VERSION bump and upgrade on the next service start, so bumping VERSION never needs a restart of a live remote session. Lives under /usr, so it is wiped with the install it describes.
@@ -455,8 +499,10 @@ do_install() {
     [[ -x "$GATE_CHECK"    ]] || die "$GATE_CHECK is not executable"
 
     fetch_pkg
+    tray_lib_ok || fetch_tray_pkg
     unlock_rootfs
     extract_pkg
+    tray_lib_ok || extract_tray_lib
 
     log "installing unit, polkit rule and A/B update keep entry"
     for src in "${!ETC_CONFIG[@]}"; do
@@ -524,11 +570,22 @@ do_boot() {
     ensure_etc_config || systemctl daemon-reload || true
     ensure_user_unit
 
-    if ! installed_current; then
-        warn "/usr/share/rustdesk is missing or not $VERSION ($(installed_version)) -- installing from cache"
-        fetch_pkg
+    # One unlock for both: unlock_rootfs takes a flock, and a second call would
+    # open the lock file again and wait on itself.
+    # The tray is cosmetic, so its steps run in subshells: a failed download or
+    # extract costs the icon, never the server.
+    if ! installed_current || ! tray_lib_ok; then
+        installed_current || fetch_pkg
+        tray_lib_ok || ( fetch_tray_pkg ) || warn "no tray library: $TRAY_PKG unavailable"
         unlock_rootfs
-        extract_pkg
+        if ! installed_current; then
+            warn "/usr/share/rustdesk is missing or not $VERSION ($(installed_version)) -- installing from cache"
+            extract_pkg
+        fi
+        if ! tray_lib_ok && verify_tray_pkg; then
+            warn "$TRAY_SONAME is missing -- installing from cache"
+            ( extract_tray_lib ) || warn "could not install the tray library"
+        fi
     fi
     write_config
     apply_firewall
@@ -560,6 +617,10 @@ do_status() {
 
     echo -n "cached package:         "
     verify_pkg && echo "$PKG (checksum OK)" || echo "MISSING or CORRUPT"
+
+    echo -n "tray library:           "
+    tray_lib_ok && echo "$TRAY_SONAME" \
+        || echo "MISSING -- the tray crashes on start; restored on next service start"
 
     # NOT `is-enabled`. The unit has no [Install] section by design, so
     # is-enabled answers `static` forever and says nothing about whether the
