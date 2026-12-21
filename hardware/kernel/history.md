@@ -276,3 +276,11 @@ Built before applying a SteamOS update that had been pending for a while, so the
 `git rebase --onto v7.2.11 v7.2.3` off `frl-723` onto `frl-7211`: `0001`-`0007` clean, `0008` conflicted. 7.2.y had backported nine upstream `hid-steam` cleanups, so Valve's verbatim 6.18 file would have reverted all of them. Replaced with upstream's `v7.3-rc7` `hid-steam.c`, which needs only `0007`'s IDs (`kzalloc_obj()` is already in 7.2.11). The repo series was then `git am`'d into a fresh worktree and diffs clean against `frl-7211`.
 
 Also noted: SteamOS 3.9 Preview (29 Aug) moves Valve's kernel to 7.2 with reported preliminary FRL. Stable remains 3.8.x on 6.16.
+
+## 2026-12-22: stock SteamOS 3.10.3 matches it, custom kernel retired
+
+Stock `7.3.9-valve1` (`fffd8382c37b`) lit 4K120 on its own. Checked against the August baseline: the same mode, depth, colour format and single uncompressed pipe. VRR was toggled through gamescope for five seconds at a time: the OTG vtotal range opened to 2250-6750 (120 to 40 Hz) with no underflow, and `ALLM_Mode=1` was logged as it engaged. All of that held after the TV was off for several minutes, which was the condition set on 2026-12-04 for retiring this kernel. It remains source-side evidence only.
+
+The source for that exact tag was compared with v7.4. Valve has the hotplug fix (`482b6542a862`) and the VTEM slot fix (`123e9515f7e0`, folded into their squash). Of the upstream HDMI commits it lacks, the only one touching this setup is a link training timeout of 220 ms instead of 200 ms.
+
+Two traps in retiring it. `--uninstall` used to delete the `mt7921e` blacklist on the grounds that Valve kernels never bind the MT7902, which stopped being true with 7.3. And `--boot` would have redeployed the kernel from the retained cache, hence the `retired` marker. Tested by deleting both fixes and running the unit: both came back, the kernel did not.

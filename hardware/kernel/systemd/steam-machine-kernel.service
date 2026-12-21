@@ -1,5 +1,5 @@
 [Unit]
-Description=Reinstall the HDMI 2.1 FRL kernel if a SteamOS update removed it
+Description=Restore the power-off fixes, and the custom kernel unless retired, after a SteamOS update
 Documentation=file:///home/deck/git/steam-machine/hardware/kernel/README.md
 # /home holds both the repo and the cached kernel tarball, so nothing can run
 # before it is mounted.

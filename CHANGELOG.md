@@ -2,6 +2,13 @@
 
 <!-- AI agents: After completing changes to this project, add a terse TLDR style bullet describing the change under today's date heading (## YYYY-MM-DD), newest date first. Create the date heading if it does not exist. No versioning is required. -->
 
+## 2026-12-22
+
+- **Custom HDMI 2.1 kernel retired; the stock SteamOS 3.10.3 kernel (`7.3.9-valve1`) is the default.** It matches our builds: 4K120 RGB 4:4:4 12 bpc uncompressed, HDR10, VRR 40-120 Hz, ALLM with VRR, and it survives a TV off/on. The 7.4-rc5 kernel, its GRUB menu (including the `Windows 11` entry) and the confirm timer are removed; the cache stays, so `hardware/kernel/install.sh --install` brings it back.
+- **`hardware/kernel/install.sh --uninstall` keeps the power-off fixes** and their self-heal, because Valve's 7.3 kernel now matches the MT7902 Wi-Fi chip. A `retired` marker beside the cache stops `--boot` and the repo-wide `install.sh` from redeploying the kernel. Self-heal tested by deleting both fixes; power-off on stock not yet tested.
+- **README now says up front that the custom kernel is not required on SteamOS 3.10+**, and links to all the kernel docs, which are kept.
+- **`CLAUDE.md` now states the repo is public** and what must never be committed.
+
 ## 2026-12-04
 
 - **`system/rustdesk`: tray crash fixed.** `rustdesk --tray` panicked on every Desktop Mode entry (DrKonqi dialog, no icon) because SteamOS lacks `libayatana-appindicator3.so.1`. `install.sh` now caches Arch's `libayatana-appindicator` 0.6.1 (SHA256 pinned, signature verified) and restores just the `.so` into `/usr/lib` from `--boot`, skipping it if the system already has one. Non-fatal on failure. Verified: tray runs, no crash, server listening on 21118.

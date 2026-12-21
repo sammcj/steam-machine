@@ -6,6 +6,10 @@ See the README.md for the hardware details and list of issues I'm trying to reso
 
 Note: All changes intended to be permanent must survive a reboot and Steam OS upgrade.
 
+## This repo is public
+
+Never commit secrets, email addresses, public IP addresses or private domains. This covers files and commit messages.
+
 ## Update CHANGELOG.md after changes
 
 After making any change to this project (notes, install scripts, configs, patches): You MUST update `CHANGELOG.md`:

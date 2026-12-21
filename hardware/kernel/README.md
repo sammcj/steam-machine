@@ -1,6 +1,20 @@
-# Kernel - HDMI 2.1 FRL for 4K120 and VRR on the native HDMI port
+# Kernel - custom HDMI 2.1 FRL kernel (retired) and power-off fixes
 
-Working, persistent across SteamOS updates, and the default boot entry. `7.4.0-rc5-frlprobe` installed 2026-12-04 (one patch, `0001`); previously `7.2.3-frlprobe`. 4K120 RGB 4:4:4 12 bpc HDR10 with 40-120 Hz VRR over the GPU's native HDMI port since 2026-08-06.
+**Retired 2026-12-22: the stock SteamOS 3.10.3 kernel (`7.3.9-valve1`) now does everything this one did.** What stays active is the two power-off fixes. The rest of this file describes the custom kernel as it was, and how to bring it back.
+
+## Current state
+
+Measured on stock, including after the TV was off for several minutes: 3840x2160 @ 120 Hz, RGB 4:4:4, 12 bpc, no DSC, HDR10, VRR 40-120 Hz, zero underflow, ALLM sent while VRR is active. gamescope's hardware colour offload works too. Valve's tree carries the hotplug fix and sends VRR metadata in the correct packet slot. Upstream 7.4 has nothing significant for this setup beyond it.
+
+- **Power-off fixes are kept on stock.** Valve's 7.3 kernel matches the MT7902 Wi-Fi chip, which 6.16 did not, so the `mt7921e` blacklist is needed there as well. SteamOS 3.10 ships firmware for the chip, so the hang may be gone; untested.
+- **`steam-machine-kernel.service` still runs `install.sh --boot`**, which now only restores those fixes. The marker `~/.cache/frl-kernel/retired` stops it, and the repo-wide `install.sh`, from redeploying the kernel.
+- **To bring the kernel back:** `sudo ./install.sh --install` deploys the cached `7.4.0-rc5-frlprobe`, clears the marker and makes it the default again. It is an rc; rebase onto 7.4 final first if it is needed for long.
+- **GRUB no longer shows a menu**, and the `Windows 11` entry went with it. Use [windows-reboot](../../system/windows-reboot/).
+- `allm_capable 0` in `drm_info` is a vestigial Valve property, not a fault. `echo 0x2 > /sys/module/drm/parameters/debug` and look for `ALLM_Mode=1` when VRR starts.
+
+## The custom kernel
+
+`7.4.0-rc5-frlprobe` was installed 2026-12-04 (one patch, `0001`); previously `7.2.3-frlprobe`. 4K120 RGB 4:4:4 12 bpc HDR10 with 40-120 Hz VRR over the GPU's native HDMI port since 2026-08-06.
 
 ```bash
 sudo ./install.sh --install-build  # install a freshly built kernel from the build tree
@@ -9,16 +23,16 @@ sudo ./install.sh --cache          # snapshot the INSTALLED kernel + modules int
 sudo ./install.sh                  # deploy from the cache and make it the default boot entry
 sudo ./install.sh --boot           # self-heal after an OS update (what the unit runs)
 sudo ./install.sh --status         # what is installed, the live FRL link state, cache freshness
-sudo ./install.sh --uninstall      # remove everything, back to stock
+sudo ./install.sh --uninstall      # retire the kernel, back to stock; keeps the power-off fixes
 ```
 
 ## What it does
 
 Replaces the Valve kernel with a hand-built mainline kernel that has native HDMI 2.1 FRL, plus eight patches from [patches/](patches/README.md) (gamescope HDR offload, AMD's unmerged HDMI VRR/ALLM series, an FRL hotplug fix, and Valve's 2026 Steam Controller driver). The UGREEN DP to HDMI converter documented in [hardware/display/](../display/README.md) is out of the chain entirely. The converter managed 10 bpc with DSC plus intermittent glitching; this path is uncompressed 12 bpc with zero underflow.
 
-**You need this if** you have an RDNA4 Radeon (RX 9000 series) on SteamOS, a HDMI 2.1 display, and the HDMI port refuses anything above 4K60. No Valve kernel has native FRL, so no setting fixes it.
+**You need this if** you have an RDNA4 Radeon (RX 9000 series) on SteamOS, a HDMI 2.1 display, and the HDMI port refuses anything above 4K60. No Valve kernel before SteamOS 3.10 (7.3) has it enabled, so no setting fixes it there.
 
-### Why no SteamOS kernel can do this
+### Why SteamOS kernels before 3.10 cannot do this
 
 The HDMI Forum rejected AMD's open-source HDMI 2.1 implementation in 2023-24, leaving `amdgpu` capped at HDMI 2.0's 600 MHz TMDS character rate. 4K120 4:4:4 needs 1188 MHz, so the port cannot light the mode. The cable and the TV are not the limit: the C9 advertises `VIC 118` and FRL up to 12 Gbps/lane.
 
@@ -68,12 +82,13 @@ VRR and ALLM (since 2026-08-06): `vrr_capable 1`, the timing generator armed acr
 | 2026-08-29 | `7.2.2-frlprobe` | branch `frl-722` |
 | 2026-09-06 | `7.2.3-frlprobe` | 7.2.3 released 2 Sep; branch `frl-723`, build `#12`, current |
 | 2026-10-17 | `7.2.11-frlprobe` | branch `frl-7211`, staged in `stage7211/`; never installed |
+| 2026-12-22 | stock `7.3.9-valve1` | custom kernel retired |
 | 2026-12-04 | `7.4.0-rc5-frlprobe` | branch `frl-74rc5` in worktree `build74`; `0001` only, since 7.4 merged `0002`-`0008` and enables FRL by default. Rebase to 7.4 final when released |
 
 Built from `/home/deck/kernel-frl/build74` (a worktree of `build72`; `install.sh` defaults `FRL_BUILD_TREE` to it). Where an rc6 detail matters (a source line number, a measurement, a thing checked at the time) it is still named as rc6 on purpose. Valve kernel status, checked 2026-12-04 against the source packages:
 
 - **SteamOS 3.9.7 beta, `7.2.15-valve1nofrl`: not a replacement.** Valve shipped a squashed full HDMI 2.1 series in `7.2.15-valve1` and reverted it hours later (`99c0a7a3cda1`, no reason given). FRL code is mainline's, default-off; VRR only on TMDS, no `0006`, ALLM only via the `allm_mode` property (default disabled). HDR colour props and the 2026 Steam Controller are present.
-- **SteamOS 3.10 preview / main, `7.3.1-valve2`+ and `7.3.5-valve1`: everything on paper.** Same series re-squashed (`b22de1539712`), FRL on by default (mask 0x402), `0006` present. ALLM only while VRR is active. Untested here. Re-test the stock kernel once 3.10 reaches beta; if VRR at 4K120 survives a TV off/on, retire this kernel.
+- **SteamOS 3.10 preview / main, `7.3.1-valve2`+ and `7.3.5-valve1`: everything on paper.** Same series re-squashed (`b22de1539712`), FRL on by default (mask 0x402), `0006` present. ALLM only while VRR is active. Confirmed on 3.10.3 (`7.3.9-valve1`) on 2026-12-22, including a TV off/on, and this kernel was retired.
 
 ## Warning
 
@@ -121,6 +136,8 @@ Built from `/home/deck/kernel-frl/build74` (a worktree of `build72`; `install.sh
 **To undo it all:** boot the stock kernel from the menu, then `sudo ./install.sh --uninstall`.
 
 ### After a SteamOS update
+
+While retired, the boot unit restores the power-off fixes and nothing else applies. The rest of this section is for when the custom kernel is installed.
 
 Required steps: none. The repair is automatic.
 

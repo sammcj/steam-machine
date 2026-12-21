@@ -7,6 +7,8 @@
 #                           update deleted; no-op if everything is present
 #   ./install.sh --status   report current state and exit
 #   ./install.sh --uninstall
+#                           retire the custom kernel: stock becomes the default,
+#                           the power-off fixes stay and keep self-healing
 #   ./install.sh --cache    save the INSTALLED kernel and modules into the
 #                           cache tarball on /home
 #   ./install.sh --confirm  cache the installed kernel, but ONLY if this boot
@@ -62,6 +64,11 @@ KERNEL_LOCK="$CACHE_DIR/.install.lock"
 # Which BUILD the cache holds, as opposed to which release string. See
 # build_id_of_image() for why the release alone is not enough.
 BUILDID_FILE="$CACHE_DIR/buildid"
+# Present = the custom kernel is retired. --boot (and so the repo-wide
+# install.sh) then restores only the power-off fixes and never redeploys the
+# cached kernel. Lives beside the cache because /home survives an A/B update.
+# Set by --uninstall, cleared by --install and --install-build.
+RETIRED_FILE="$CACHE_DIR/retired"
 BOOT_SUBDIR="/boot/frl"
 PRESET_DEST="/etc/mkinitcpio.d/linux-frlprobe.preset"
 SERVICE_DEST="/etc/systemd/system/steam-machine-kernel.service"
@@ -70,9 +77,9 @@ SERVICE_DEST="/etc/systemd/system/steam-machine-kernel.service"
 # Valve's default list. It names the specific file, never the directory --
 # allowlisting a directory permanently shadows all future upstream versions.
 KEEP_DEST="/etc/atomic-update.conf.d/steam-machine-kernel.conf"
-# Blacklists mt7921e. Mainline 7.2 binds it to the onboard MT7902, whose Wi-Fi
-# firmware does not exist, and its .shutdown handler then hangs the machine at
-# power-off. Specific to this kernel: Valve's 6.16 never matches the device.
+# Blacklists mt7921e, whose .shutdown handler hung the machine at power-off when
+# bound to the onboard MT7902. Needed on stock too: Valve's 7.3 kernel matches
+# the device (6.16 and 6.18 did not), so --uninstall leaves this in place.
 # See modprobe.d/mt7902-wifi.conf for the full chain.
 MODPROBE_DEST="/etc/modprobe.d/mt7902-wifi.conf"
 # Switches to a text VT at the start of shutdown. Without it, a power-off begun
@@ -117,6 +124,8 @@ efi_dir() {
 }
 
 cached_kver() { [[ -f $KVER_FILE ]] && cat "$KVER_FILE"; }
+
+is_retired() { [[ -f $RETIRED_FILE ]]; }
 
 # The version a kernel IMAGE actually is, read out of the bzImage header rather
 # than taken on trust from a path or a preset. This is the only way to catch the
@@ -623,6 +632,9 @@ install_grub_entry() {
 }
 
 install_service() {
+    # Installing the kernel on purpose is what un-retires it. Every path here is
+    # deliberate: --boot returns long before this when the marker is present.
+    rm -f "$RETIRED_FILE"
     install -Dm644 "$REPO_DIR/systemd/steam-machine-kernel.service" "$SERVICE_DEST"
     install -Dm644 "$REPO_DIR/atomic-update.conf.d/steam-machine-kernel.conf" "$KEEP_DEST"
     install -Dm644 "$REPO_DIR/modprobe.d/mt7902-wifi.conf" "$MODPROBE_DEST"
@@ -687,6 +699,10 @@ do_boot() {
     # opened, or that times out at 300 s, must not be able to leave the mt7921e
     # blacklist unrestored, because that is a power-off that never completes.
     _boot_etc_selfheal
+    if is_retired; then
+        log "custom kernel is retired -- power-off fixes checked, stock kernel left alone"
+        return 0
+    fi
     kernel_lock wait
     _boot_restore_kernel
     kernel_unlock
@@ -730,8 +746,10 @@ _boot_etc_selfheal() {
     # same reason as the two above: it has to come back even on a boot where
     # everything else was already intact. The .timer is the one that genuinely
     # needs it -- see atomic-update.conf.d/steam-machine-kernel.conf.
-    local u dest reloaded=0
-    for u in "$CONFIRM_UNIT" "$CONFIRM_TIMER"; do
+    # Not when retired: there is no custom kernel to cache.
+    local u dest reloaded=0 confirm_units=("$CONFIRM_UNIT" "$CONFIRM_TIMER")
+    if is_retired; then confirm_units=(); fi
+    for u in "${confirm_units[@]}"; do
         dest="/etc/systemd/system/$u"
         if [[ -f "$REPO_DIR/systemd/$u" ]] && ! cmp -s "$REPO_DIR/systemd/$u" "$dest"; then
             install -Dm644 "$REPO_DIR/systemd/$u" "$dest" \
@@ -754,6 +772,7 @@ _boot_etc_selfheal() {
     fi
 
     if [[ $reloaded -eq 1 ]]; then systemctl daemon-reload; fi
+    if is_retired; then return 0; fi
     systemctl is-enabled --quiet "$CONFIRM_TIMER" 2>/dev/null \
         || systemctl enable "$CONFIRM_TIMER" >/dev/null 2>&1 \
         || warn "could not enable $CONFIRM_TIMER -- caching stays manual (--cache)"
@@ -830,6 +849,7 @@ do_status() {
     # whole of --status for an unprivileged run -- no output, exit 1.
     efi="$(efi_dir 2>/dev/null)" || efi='?'
 
+    is_retired && echo "custom kernel      : RETIRED -- stock is the default; kernel components below should read NO"
     echo "cached kernel      : ${kver:-<none>}"
     echo "cache tarball      : $( [[ -f "$CACHE_DIR/kernel.tar.zst" ]] \
         && du -h "$CACHE_DIR/kernel.tar.zst" | cut -f1 || echo '<missing>')"
@@ -847,7 +867,7 @@ do_status() {
         && echo "yes ($efi/custom.cfg)" \
         || { [[ -f "$efi/custom.cfg" ]] && echo 'STALE -- differs from template (wrong UUID or edited template)' || echo NO; }; })"
     echo "boot service       : $(systemctl is-enabled steam-machine-kernel.service 2>/dev/null || echo NO)"
-    echo "confirm timer      : $(systemctl is-enabled "$CONFIRM_TIMER" 2>/dev/null || echo 'NO -- caching is manual')"
+    is_retired || echo "confirm timer      : $(systemctl is-enabled "$CONFIRM_TIMER" 2>/dev/null || echo 'NO -- caching is manual')"
     # The build the cache holds, next to the build that is running. These are
     # the two values --confirm compares, so printing them makes its decision
     # legible rather than something you have to read the journal to explain --
@@ -997,11 +1017,15 @@ _do_install_build_locked() {
     warn "the cache still holds $(cached_kver || echo '<nothing>') until then -- an OS update before that point restores the old kernel"
 }
 
+# Retires the custom kernel. The power-off fixes stay: stock 7.3 binds the
+# MT7902 too, so removing the blacklist could bring the hang back. The boot unit
+# stays with them, because /etc/modprobe.d needs a self-heal after an OS update.
 do_uninstall() {
-    need_root
+    need_root --uninstall
     [[ $(uname -r) == "$(cached_kver 2>/dev/null)" ]] \
         && die "currently running the FRL kernel -- reboot into the stock kernel first"
 
+    kernel_lock wait
     unlock_rootfs
     trap relock_rootfs EXIT
 
@@ -1019,25 +1043,31 @@ do_uninstall() {
     grep -q 'vmlinuz-linux-neptune' "$efi/grub.cfg" \
         || die "stock kernel absent from grub.cfg -- refusing to uninstall; investigate"
 
+    # Before the deletions: an interruption after this point must not leave a
+    # boot unit that puts everything back.
+    touch "$RETIRED_FILE"
+
     rm -f "$efi/custom.cfg"
     sync
 
-    systemctl disable --now steam-machine-kernel.service >/dev/null 2>&1 || true
-    # MODPROBE_DEST goes too: uninstalling means going back to the stock Valve
-    # kernel, which never binds the MT7902 in the first place, so the blacklist
-    # is pointless there -- and leaving it behind would silently deny Wi-Fi to
-    # any future kernel that ships working MT7902 firmware.
-    systemctl disable --now "$VT_UNIT" >/dev/null 2>&1 || true
     systemctl disable --now "$CONFIRM_TIMER" >/dev/null 2>&1 || true
-    rm -f "$SERVICE_DEST" "$KEEP_DEST" "$PRESET_DEST" "$MODPROBE_DEST" "$VT_DEST" \
-          "$CONFIRM_DEST" "$CONFIRM_TIMER_DEST"
+    rm -f "$PRESET_DEST" "$CONFIRM_DEST" "$CONFIRM_TIMER_DEST"
+
+    install -Dm644 "$REPO_DIR/modprobe.d/mt7902-wifi.conf" "$MODPROBE_DEST"
+    install -Dm644 "$REPO_DIR/systemd/$VT_UNIT" "$VT_DEST"
+    install -Dm644 "$REPO_DIR/systemd/steam-machine-kernel.service" "$SERVICE_DEST"
+    install -Dm644 "$REPO_DIR/atomic-update.conf.d/steam-machine-kernel.conf" "$KEEP_DEST"
     systemctl daemon-reload
+    systemctl enable steam-machine-kernel.service "$VT_UNIT" >/dev/null 2>&1 \
+        || warn "could not enable the power-off fix units -- power-off may hang"
 
     kver="$(cached_kver)" || true
     [[ -n ${kver:-} ]] && rm -rf "/usr/lib/modules/$kver"
     rm -rf "$BOOT_SUBDIR"
+    kernel_unlock
 
-    log "removed. The cache at $CACHE_DIR is kept -- delete it manually to reclaim space."
+    log "custom kernel retired -- the stock kernel is the default"
+    log "kept: the power-off fixes, and the cache at $CACHE_DIR (reinstall with --install)"
 }
 
 case "${1:---install}" in
@@ -1048,6 +1078,6 @@ case "${1:---install}" in
     --install-build) shift; do_install_build "${1:-}" ;;
     --status)     do_status ;;
     --uninstall)  do_uninstall ;;
-    -h|--help)    sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \?//' ;;
+    -h|--help)    sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \?//' ;;
     *)            die "unknown option: $1 (try --help)" ;;
 esac

@@ -1,6 +1,6 @@
 # Display - DP-to-HDMI converter path (fallback) and TV re-detect
 
-Superseded 2026-08-06: 4K120 runs over the native HDMI port (`HDMI-A-1`, HDMI 2.1 FRL on the mainline kernel in [../kernel/README.md](../kernel/README.md)). This directory is kept as the fallback if that kernel is ever rolled back. The Shift+Esc / resume re-detect and the Wayland session shim are live regardless of path.
+Superseded 2026-08-06: 4K120 runs over the native HDMI port (`HDMI-A-1`, HDMI 2.1 FRL), on the stock kernel since SteamOS 3.10; see [../kernel/README.md](../kernel/README.md). This directory is kept as the fallback. The Shift+Esc / resume re-detect and the Wayland session shim are live regardless of path.
 
 ```bash
 sudo ./install.sh                     # install everything; reboot for the modprobe.d half
@@ -23,7 +23,7 @@ Three things:
 - **TV re-detect.** Forces the compositor to drop and re-probe the output when the TV shows "no signal" while the GPU is transmitting. Two live triggers: Shift+Esc and resume from suspend.
 - **Wayland desktop session.** Steam's Power → Switch to Desktop hardcodes X11, which has no colour management on the OLED. A `PATH` shim makes it land on Wayland.
 
-Why the stock kernel needs the converter: the HDMI Forum blocked AMD's open-source HDMI 2.1, so `amdgpu` without FRL is capped at HDMI 2.0's 600 MHz TMDS character rate, and 4:4:4 4K120 needs 1188 MHz. FRL merged in Linux 7.2 (shipped 17 Aug 2026), off by default because VRR-over-FRL did not land with it; the enabling parameter is `amdgpu.dcfeaturemask=0x402` (`0x400` OR'd into the existing `2`; the widely quoted `dc_feature_mask=0x400` is wrong on both spelling and value). Valve backported the ALLM / HDMI-VRR half but not FRL, and are still on 6.18. Until a Valve kernel ships FRL, a converter is the only 4K120 route without a hand-built kernel. This directory therefore stays.
+Why stock kernels before SteamOS 3.10 need the converter: the HDMI Forum blocked AMD's open-source HDMI 2.1, so `amdgpu` without FRL is capped at HDMI 2.0's 600 MHz TMDS character rate, and 4:4:4 4K120 needs 1188 MHz. FRL merged in Linux 7.2 (shipped 17 Aug 2026), off by default because VRR-over-FRL did not land with it; the enabling parameter is `amdgpu.dcfeaturemask=0x402` (`0x400` OR'd into the existing `2`; the widely quoted `dc_feature_mask=0x400` is wrong on both spelling and value). Valve backported the ALLM / HDMI-VRR half but not FRL, until SteamOS 3.10 (7.3) shipped it enabled. On older releases a converter is the only 4K120 route without a hand-built kernel.
 
 What the converter path delivers, measured 2026-08-02 (UGREEN 80397, Valve 6.16):
 
