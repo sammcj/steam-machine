@@ -6,6 +6,7 @@
 
 - **New `system/bios-reboot/`: one-click "Reboot to BIOS"** (Desktop, app menu). Same socket design as windows-reboot, using logind's firmware-setup request instead of `BootNext`. Request set/clear verified, real reboot untested.
 - **`system/shell`: `ccc` (`claude --continue`) and `ccr` (`claude --resume`) aliases added.**
+- **Konsole now opens in this repo** (`Directory=` in the default Konsole profile, documented in `system/shell/README.md`).
 - **New `system/steamos-reboot/`: one-click "Reboot to SteamOS"** (Desktop, app menu), for when Windows is first in the boot order. Same socket + `BootNext` design as windows-reboot; finds the entry by `steamcl.efi`. Verified with a real reboot while Windows was first in the boot order.
 - **Custom HDMI 2.1 kernel retired; the stock SteamOS 3.10.3 kernel (`7.3.9-valve1`) is the default.** It matches our builds: 4K120 RGB 4:4:4 12 bpc uncompressed, HDR10, VRR 40-120 Hz, ALLM with VRR, and it survives a TV off/on. The 7.4-rc5 kernel, its GRUB menu (including the `Windows 11` entry) and the confirm timer are removed; the cache stays, so `hardware/kernel/install.sh --install` brings it back.
 - **`hardware/kernel/install.sh --uninstall` keeps the power-off fixes** and their self-heal, because Valve's 7.3 kernel now matches the MT7902 Wi-Fi chip. A `retired` marker beside the cache stops `--boot` and the repo-wide `install.sh` from redeploying the kernel. Self-heal tested by deleting both fixes; power-off on stock not yet tested.

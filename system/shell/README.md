@@ -46,6 +46,16 @@ It used to be an inline `sudo sh -c 'echo 0 > ... ; sleep 2; echo 1 > ...'` agai
 
 `--force` skips the 60 s debounce, which is what you want when you have deliberately typed it. `--tag manual` gives it its own debounce stamp so a manual run does not suppress the controller-connect trigger seconds later.
 
+## Konsole start directory
+
+Konsole opens in this repo. That is one line under `[General]` in the default profile, `~/.local/share/konsole/Sam.profile`, set by hand and not by `install.sh`:
+
+```ini
+Directory=/home/deck/git/steam-machine
+```
+
+It is on `/home`, so it survives updates. To change it: Settings > Edit Current Profile > General > Initial directory.
+
 ## Usage
 
 No root needed. `./install.sh --status` reports whether each snippet is wired into `~/.bashrc` and whether the file it points at exists.
