@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Reboot to SteamOS
+Comment=Restart into SteamOS, even if another OS is the default
+Exec=/home/deck/git/steam-machine/system/steamos-reboot/bin/reboot-to-steamos
+Icon=system-reboot
+Terminal=false
+Categories=System;

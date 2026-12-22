@@ -1,0 +1,17 @@
+# Reboot-to-BIOS trigger. Connecting to this socket starts one instance of
+# steam-machine-bios@.service as root, which requests the firmware setup screen
+# for the next boot and reboots. Only `deck` can connect.
+# Same design as system/windows-reboot (see its README).
+[Unit]
+Description=Reboot-to-BIOS trigger socket (steam-machine)
+
+[Socket]
+ListenStream=/run/steam-machine-bios.sock
+SocketUser=deck
+SocketGroup=deck
+SocketMode=0600
+Accept=yes
+MaxConnections=1
+
+[Install]
+WantedBy=sockets.target

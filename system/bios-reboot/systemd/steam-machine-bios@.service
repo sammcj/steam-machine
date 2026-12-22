@@ -1,0 +1,17 @@
+# Started by steam-machine-bios.socket, never at boot. Asks the firmware (via
+# logind, which sets the UEFI OsIndications variable) to open its setup screen on
+# the next boot, then reboots. One-shot: the firmware clears the request itself.
+#
+# Logic is inline and root-owned on purpose: it must not exec anything deck can
+# edit (the repo is deck-owned).
+[Unit]
+Description=Reboot into the UEFI firmware setup (steam-machine)
+
+[Service]
+Type=oneshot
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+TimeoutStartSec=30
+# `$$` and no backslashes: systemd expands `$` and C escapes before sh sees it.
+ExecStart=/bin/sh -euc 'm="org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager"; /usr/bin/busctl call $$m SetRebootToFirmwareSetup b true >/dev/null || { echo "ERROR firmware setup request refused"; exit 1; }; [ "$$(/usr/bin/busctl get-property $$m RebootToFirmwareSetup)" = "b true" ] || { echo "ERROR firmware setup request not set"; exit 1; }; echo "OK firmware setup"; /usr/bin/systemctl --no-block reboot'

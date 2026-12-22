@@ -16,6 +16,8 @@ alias vi=vim
 # repo, a Steam library and a SteamOS image that can be reflashed. It is not a
 # reasonable default anywhere with credentials or someone else's data on it.
 alias cc='claude'
+alias ccc='claude --continue'
+alias ccr='claude --resume'
 alias ccd='claude --dangerously-skip-permissions'
 alias cccd='ccd --continue'
 alias ccrd='ccd --resume'

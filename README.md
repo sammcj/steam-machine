@@ -78,6 +78,8 @@ Each directory has a README with usage, what is installed, how it persists, and 
 | [bazzite-vm](system/bazzite-vm/)         | working (text console)         | Boot the Bazzite NVMe in QEMU from SteamOS for updates and setup |
 | [bazzite-reboot](system/bazzite-reboot/) | working (reboot untested)      | One-click reboot to Bazzite; how to share the SteamOS game library with it |
 | [windows-reboot](system/windows-reboot/) | working                        | One-click reboot to Windows from Desktop and Steam |
+| [steamos-reboot](system/steamos-reboot/) | working                        | One-click reboot back to SteamOS when another OS is the default |
+| [bios-reboot](system/bios-reboot/)       | working (reboot untested)      | One-click reboot into the BIOS setup screen        |
 
 ## Status
 

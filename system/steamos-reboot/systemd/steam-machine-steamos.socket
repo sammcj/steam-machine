@@ -1,0 +1,17 @@
+# Reboot-to-SteamOS trigger. Connecting to this socket starts one instance of
+# steam-machine-steamos@.service as root, which sets the firmware's one-shot
+# BootNext to SteamOS's steamcl.efi entry and reboots. Only `deck` can connect.
+# Same design as system/windows-reboot (see its README).
+[Unit]
+Description=Reboot-to-SteamOS trigger socket (steam-machine)
+
+[Socket]
+ListenStream=/run/steam-machine-steamos.sock
+SocketUser=deck
+SocketGroup=deck
+SocketMode=0600
+Accept=yes
+MaxConnections=1
+
+[Install]
+WantedBy=sockets.target

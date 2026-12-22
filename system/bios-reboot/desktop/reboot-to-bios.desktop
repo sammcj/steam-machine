@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Reboot to BIOS
+Comment=Restart into the BIOS (UEFI) setup screen
+Exec=/home/deck/git/steam-machine/system/bios-reboot/bin/reboot-to-bios
+Icon=system-reboot
+Terminal=false
+Categories=System;

@@ -1,0 +1,18 @@
+# Started by steam-machine-steamos.socket, never at boot. Sets UEFI BootNext to
+# SteamOS's boot entry, then reboots, so SteamOS comes back even when another OS
+# is first in BootOrder. BootOrder itself is not changed.
+#
+# Logic is inline and root-owned on purpose: it must not exec anything deck can
+# edit (the repo is deck-owned).
+[Unit]
+Description=Set UEFI BootNext to SteamOS and reboot (steam-machine)
+
+[Service]
+Type=oneshot
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+TimeoutStartSec=30
+# Found by loader path: steamcl.efi is Valve's A/B chainloader, only on SteamOS.
+# `$$` and no backslashes: systemd expands `$` and C escapes before sh sees it.
+ExecStart=/bin/sh -euc 'n=$$(/usr/bin/efibootmgr | grep -iF -m1 steamcl.efi | cut -c5-8); [ -n "$$n" ] || { echo "ERROR no SteamOS boot entry"; exit 1; }; /usr/bin/efibootmgr --bootnext "$$n" >/dev/null; /usr/bin/efibootmgr | grep -qx "BootNext: $$n" || { echo "ERROR BootNext not set"; exit 1; }; echo "OK Boot$$n"; /usr/bin/systemctl --no-block reboot'

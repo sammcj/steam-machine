@@ -19,7 +19,7 @@ Nothing in here is secret. No hostnames, no credentials, no private paths, no ad
 | File | Contents |
 | --- | --- |
 | `bashrc.d/env.sh` | `PATH`, Homebrew `shellenv`, `DOTNET_ROOT` |
-| `bashrc.d/aliases.sh` | `vi`, the `cc`/`ccd`/`cccd`/`ccrd` Claude Code aliases, `g`/`p`/`P`/`gitwip`, `trigger_detect_tv` |
+| `bashrc.d/aliases.sh` | `vi`, the `cc`/`ccc`/`ccr`/`ccd`/`cccd`/`ccrd` Claude Code aliases, `g`/`p`/`P`/`gitwip`, `trigger_detect_tv` |
 
 The subsystem-specific shell functions are not here. They live with the hardware they belong to, and each subsystem's own installer wires them up:
 
