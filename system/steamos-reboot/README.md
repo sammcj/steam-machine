@@ -8,7 +8,7 @@ One click from the Desktop or the app menu to restart back into SteamOS, even wh
 ./install.sh --uninstall
 ```
 
-Same design, trade-off and persistence as [windows-reboot](../windows-reboot/): a deck-only socket starts a root oneshot that sets UEFI `BootNext` and reboots. The entry is found by its loader, `steamcl.efi` (Valve's A/B chainloader), currently `Boot0002`.
+Same design, trade-off and persistence as [windows-reboot](../windows-reboot/): a deck-only socket starts a root oneshot that sets UEFI `BootNext` and reboots. The entry is found on SteamOS's own ESP: `steamcl.efi` (Valve's A/B chainloader) if listed, else `bootx64.efi`, which is the same binary. The fallback is needed because a BIOS update (F7, 2026-12-22) wiped the `SteamOS` entry and left only the generic `UEFI OS` one.
 
 `BootNext` applies to one boot only and `BootOrder` is not changed, so an ordinary restart still goes to whatever the default is.
 

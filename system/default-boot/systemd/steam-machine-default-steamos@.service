@@ -1,0 +1,19 @@
+# Started by steam-machine-default-steamos.socket, never at boot. Moves the Linux (SteamOS)
+# entry to the front of UEFI BootOrder, keeping the rest in order. No reboot.
+#
+# Logic is inline and root-owned on purpose: it must not exec anything deck can
+# edit (the repo is deck-owned).
+[Unit]
+Description=Make Linux (SteamOS) the default boot entry (steam-machine)
+
+[Service]
+Type=oneshot
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+TimeoutStartSec=30
+# Found by location: entries on SteamOS's own ESP, preferring steamcl.efi (Valve's
+# A/B chainloader), else bootx64.efi, which is the same binary. The fallback matters:
+# a BIOS update wipes the "SteamOS" entry and leaves only a generic "UEFI OS" one.
+# `$$` and no backslashes: systemd expands `$` and C escapes before sh sees it.
+ExecStart=/bin/sh -euc 'g=$$(/usr/bin/blkid -s PARTUUID -o value /dev/disk/by-partsets/shared/esp); [ -n "$$g" ] || { echo "ERROR SteamOS ESP not found"; exit 1; }; e=$$(/usr/bin/efibootmgr | grep -iF "$$g"); n=$$(echo "$$e" | grep -iF -m1 steamcl.efi | cut -c5-8); [ -n "$$n" ] || n=$$(echo "$$e" | grep -iF -m1 bootx64.efi | cut -c5-8); [ -n "$$n" ] || { echo "ERROR no SteamOS boot entry"; exit 1; }; o=$$n; for i in $$(/usr/bin/efibootmgr | grep "^BootOrder: " | cut -c12- | tr , " "); do [ "$$i" = "$$n" ] || o=$$o,$$i; done; /usr/bin/efibootmgr --bootorder "$$o" >/dev/null; /usr/bin/efibootmgr | grep -qx "BootOrder: $$o" || { echo "ERROR BootOrder not set"; exit 1; }; echo "OK Boot$$n"'

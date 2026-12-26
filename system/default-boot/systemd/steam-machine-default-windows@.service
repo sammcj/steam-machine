@@ -1,0 +1,16 @@
+# Started by steam-machine-default-windows.socket, never at boot. Moves the Windows
+# entry to the front of UEFI BootOrder, keeping the rest in order. No reboot.
+#
+# Logic is inline and root-owned on purpose: it must not exec anything deck can
+# edit (the repo is deck-owned).
+[Unit]
+Description=Make Windows the default boot entry (steam-machine)
+
+[Service]
+Type=oneshot
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+TimeoutStartSec=30
+# `$$` and no backslashes: systemd expands `$` and C escapes before sh sees it.
+ExecStart=/bin/sh -euc 'n=$$(/usr/bin/efibootmgr | grep -E -m1 "^Boot[0-9A-Fa-f]{4}[*]? Windows Boot Manager" | cut -c5-8); [ -n "$$n" ] || { echo "ERROR no Windows Boot Manager entry"; exit 1; }; o=$$n; for i in $$(/usr/bin/efibootmgr | grep "^BootOrder: " | cut -c12- | tr , " "); do [ "$$i" = "$$n" ] || o=$$o,$$i; done; /usr/bin/efibootmgr --bootorder "$$o" >/dev/null; /usr/bin/efibootmgr | grep -qx "BootOrder: $$o" || { echo "ERROR BootOrder not set"; exit 1; }; echo "OK Boot$$n"'

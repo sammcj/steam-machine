@@ -9,7 +9,7 @@ Clicking the shortcut on the Desktop, in the app menu or in the Steam library (G
 bin/add-steam-shortcut    # add the Steam library entry (Steam must be closed)
 ```
 
-Bazzite is on the 1 TB MiWhole NVMe (`nvme2n1`): 600M ESP, 2G `bazzite_xboot` (ext4), 951G `bazzite` (btrfs).
+Bazzite was cloned on 2026-12-26 from the MiWhole to a 1 TB BIWIN NV7400, which is in a USB enclosure until it is fitted internally; the shortcut fails or boots over USB until then. Layout: 600M ESP, 2G `bazzite_xboot` (ext4), 951G `bazzite` (btrfs).
 
 ## How it works
 

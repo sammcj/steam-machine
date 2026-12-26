@@ -11,7 +11,7 @@ bin/add-steam-shortcut    # add the Steam library entry (Steam must be closed)
 
 ## How it works
 
-It sets UEFI `BootNext` to the firmware's `Windows Boot Manager` entry (currently `Boot0000`, the Kingbank's own ESP), then reboots. The firmware consumes `BootNext` on that boot, so it is one-shot by construction, and it does not involve GRUB at all. GRUB's `next_entry` was the obvious alternative and did not take on this ESP (see [hardware/kernel/grub/custom.cfg.in](../../hardware/kernel/grub/custom.cfg.in)).
+It sets UEFI `BootNext` to the firmware's `Windows Boot Manager` entry (currently `Boot0000`, the ESP on the 1 TB MiWhole NVMe), then reboots. The firmware consumes `BootNext` on that boot, so it is one-shot by construction, and it does not involve GRUB at all. GRUB's `next_entry` was the obvious alternative and did not take on this ESP (see [hardware/kernel/grub/custom.cfg.in](../../hardware/kernel/grub/custom.cfg.in)).
 
 Setting `BootNext` needs root, and Game Mode cannot show a sudo askpass dialog. So the privileged half is a socket-activated unit:
 

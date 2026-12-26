@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Make an OS the default boot entry: set-default-boot windows|steamos
+# Runs as deck, no password: it only connects to the root-owned sockets that
+# system/default-boot/install.sh installs. Does not reboot.
+set -euo pipefail
+case ${1:-} in
+    windows) NAME="Windows" ;;
+    steamos) NAME="Linux (SteamOS)" ;;
+    *) echo "usage: ${0##*/} windows|steamos" >&2; exit 2 ;;
+esac
+SOCK=/run/steam-machine-default-$1.sock
+
+notify() {
+    command -v notify-send >/dev/null && notify-send -a "Default boot" "$1" 2>/dev/null || true
+    printf '%s\n' "$1" >&2
+}
+
+[[ -S $SOCK ]] || { notify "Not installed: run system/default-boot/install.sh"; exit 1; }
+
+reply=$(python3 -I -c '
+import socket, sys
+s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+s.settimeout(30)
+s.connect(sys.argv[1])
+s.shutdown(socket.SHUT_WR)
+print(s.makefile().read().strip())
+' "$SOCK") || { notify "Failed to reach the default-boot service"; exit 1; }
+
+case $reply in
+    OK*) notify "$NAME is now the default (${reply#OK })" ;;
+    *)   notify "Default not changed: ${reply:-no reply} (journalctl -u 'steam-machine-default-$1@*')"; exit 1 ;;
+esac

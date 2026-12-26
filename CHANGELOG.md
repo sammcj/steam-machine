@@ -2,9 +2,17 @@
 
 <!-- AI agents: After completing changes to this project, add a terse TLDR style bullet describing the change under today's date heading (## YYYY-MM-DD), newest date first. Create the date heading if it does not exist. No versioning is required. -->
 
+## 2026-12-26
+
+- **Windows moved from the 256 GB Kingbank to the 1 TB MiWhole NVMe**, and Bazzite from the MiWhole to a new 1 TB BIWIN NV7400 (still in a USB enclosure). Both cloned with `dd` and compared with the source; neither has been booted yet. The Windows recovery partition was moved to the end of the disk so C: can be extended.
+- **The Kingbank's GPT IDs were randomised** so the `Windows Boot Manager` entry matches only the MiWhole. The old Windows install is still on it, but needs its original GPT restored to boot.
+- **To do after fitting the BIWIN:** update the drive serial in `system/bazzite-vm/` (it refuses to run until then).
+
 ## 2026-12-22
 
-- **New `system/bios-reboot/`: one-click "Reboot to BIOS"** (Desktop, app menu). Same socket design as windows-reboot, using logind's firmware-setup request instead of `BootNext`. Request set/clear verified, real reboot untested.
+- **New `system/default-boot/`: "Set Default Boot" shortcuts for Windows and Linux (SteamOS)** (Desktop, app menu). Reorders UEFI `BootOrder` through deck-only sockets, no reboot. Switching both ways verified.
+- **`system/steamos-reboot` fixed after a BIOS update.** Flashing BIOS F7d → F7 wiped the `SteamOS` boot entry it searched for. It now finds SteamOS by its ESP and falls back to the generic `UEFI OS` entry (same binary).
+- **New `system/bios-reboot/`: one-click "Reboot to BIOS"** (Desktop, app menu). Same socket design as windows-reboot, using logind's firmware-setup request instead of `BootNext`. Verified with a real reboot.
 - **`system/shell`: `ccc` (`claude --continue`) and `ccr` (`claude --resume`) aliases added.**
 - **Konsole now opens in this repo** (`Directory=` in the default Konsole profile, documented in `system/shell/README.md`).
 - **New `system/steamos-reboot/`: one-click "Reboot to SteamOS"** (Desktop, app menu), for when Windows is first in the boot order. Same socket + `BootNext` design as windows-reboot; finds the entry by `steamcl.efi`. Verified with a real reboot while Windows was first in the boot order.

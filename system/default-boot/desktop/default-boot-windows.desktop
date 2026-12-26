@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Set Default Boot: Windows
+Comment=Make Windows the OS that starts by default (does not reboot)
+Exec=/home/deck/git/steam-machine/system/default-boot/bin/set-default-boot windows
+Icon=drive-harddisk
+Terminal=false
+Categories=System;

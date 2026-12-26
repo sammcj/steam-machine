@@ -1,0 +1,16 @@
+# Connecting to this socket makes Windows the default boot entry, by starting one
+# steam-machine-default-windows@.service as root. Only `deck` can connect.
+# Same design as system/windows-reboot (see its README).
+[Unit]
+Description=Default-boot trigger socket: Windows (steam-machine)
+
+[Socket]
+ListenStream=/run/steam-machine-default-windows.sock
+SocketUser=deck
+SocketGroup=deck
+SocketMode=0600
+Accept=yes
+MaxConnections=1
+
+[Install]
+WantedBy=sockets.target

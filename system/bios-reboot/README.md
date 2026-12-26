@@ -12,4 +12,4 @@ Same design, trade-off and persistence as [windows-reboot](../windows-reboot/): 
 
 ## Verified
 
-2026-12-22: units pass `systemd-analyze verify`; logind reports the firmware supports it, and the request was set, read back and cleared without rebooting. A real reboot via the shortcut is the remaining test.
+2026-12-22: units pass `systemd-analyze verify`; logind reports the firmware supports it, and the request was set, read back and cleared without rebooting. A real reboot via the shortcut then opened setup, used to flash BIOS F7.

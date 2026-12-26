@@ -94,7 +94,8 @@ do_status() {
     done
     if [[ $EUID -eq 0 ]]; then
         printf '%-34s %s\n' "SteamOS boot entry" \
-            "$(efibootmgr | grep -iF -m1 steamcl.efi | cut -c1-8 | grep . || echo NONE)"
+            "$(e=$(efibootmgr | grep -iF "$(blkid -s PARTUUID -o value /dev/disk/by-partsets/shared/esp || echo none)" || true)
+               { grep -iF steamcl.efi <<<"$e" || grep -iF bootx64.efi <<<"$e" || echo NONE; } | head -1 | cut -c1-8)"
         printf '%-34s %s\n' "BootNext pending" "$(efibootmgr | sed -n 's/^BootNext: //p' | grep . || echo none)"
     fi
 }
